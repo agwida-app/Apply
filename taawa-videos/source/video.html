@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=IBM+Plex+Sans+Arabic:wght@500;700&display=swap">
+<style>
+  :root{--green:#395A54;--deep:#2A4540;--sand:#B39C7E;--sandl:#D6C3A5;--mint:#E4ECE9;--white:#fff;--ink:#1C2B28;--muted:#5B6B67;--red:#B5403A;}
+  html,body{margin:0;background:#000}
+  #stage{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:"IBM Plex Sans Arabic",sans-serif;direction:rtl}
+  .scene{position:absolute;inset:0;opacity:0}
+  .abs{position:absolute}
+  .t{font-weight:700;margin:0;text-align:center;left:0;right:0;line-height:1.3}
+  .dots{position:absolute;display:flex;gap:18px}
+  .dots i{display:block;border-radius:50%}
+  /* s1 */
+  #s1{background:var(--green)}
+  #s1 .t{color:#fff;font-size:112px}
+  #s1 .q{color:var(--sandl)}
+  /* s2 */
+  #s2{background:var(--deep)}
+  #s2 .t{color:#fff;font-size:96px;top:430px}
+  .card{position:absolute;width:760px;height:470px;border-radius:44px;background:var(--green);left:160px;box-shadow:0 40px 80px rgba(0,0,0,.35);overflow:hidden;direction:ltr}
+  .card .chip{position:absolute;left:56px;top:150px;width:110px;height:80px;border-radius:14px;background:var(--sandl)}
+  .card .num{position:absolute;left:56px;bottom:110px;color:#fff;font:600 46px "IBM Plex Sans Arabic";letter-spacing:6px}
+  .card .nm{position:absolute;left:56px;bottom:56px;color:var(--sandl);font:500 28px "IBM Plex Sans Arabic";letter-spacing:2px}
+  .card .mk{position:absolute;right:56px;top:50px;width:130px}
+  .rej{position:absolute;left:150px;width:780px;height:150px;border-radius:30px;background:var(--red);color:#fff;font-size:62px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:24px}
+  /* s3 */
+  #s3{background:var(--white)}
+  #s3 .mk{position:absolute;width:640px;left:220px;top:520px}
+  #s3 .t{color:var(--green);font-size:120px;top:1130px;font-family:Amiri,serif}
+  /* s4 */
+  #s4{background:var(--mint)}
+  #s4 .h{color:var(--green);font-size:100px;top:230px}
+  .step{position:absolute;left:90px;right:90px;height:300px;border-radius:44px;background:#fff;display:flex;align-items:center;gap:44px;padding:0 60px;box-sizing:border-box}
+  .step .n{flex:none;width:150px;height:150px;border-radius:50%;background:var(--green);color:#fff;font:700 84px/150px "IBM Plex Sans Arabic";text-align:center}
+  .step .tt{font-size:66px;font-weight:700;color:var(--ink);margin:0}
+  .step .sd{font-size:40px;font-weight:500;color:var(--muted);margin:6px 0 0}
+  /* s5 */
+  #s5{background:var(--green)}
+  #s5 .t{color:#fff;font-size:100px;top:300px}
+  #s5 .s{color:var(--sandl);font-size:58px;top:1450px;font-weight:500}
+  #s5 .card{background:var(--deep)}
+  /* s6 */
+  #s6{background:var(--green)}
+  #s6 .mk{position:absolute;width:560px;left:260px;top:430px}
+  #s6 .wd{position:absolute;width:400px;left:340px;top:930px}
+  #s6 .tag{color:var(--sandl);font-size:58px;top:1130px;font-weight:500}
+  #s6 .btn{position:absolute;left:240px;width:600px;height:150px;top:1360px;border-radius:999px;background:var(--sand);color:var(--deep);font-size:66px;font-weight:700;display:flex;align-items:center;justify-content:center}
+  #s6 .wa{color:#fff;font-size:44px;top:1560px;font-weight:500}
+  /* progress bar */
+  #bar{position:absolute;left:0;bottom:0;height:12px;background:var(--sand);width:0}
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="scene" id="s1">
+    <div class="dots" id="d1" style="left:90px;top:200px"><i style="width:70px;height:70px;background:var(--deep)"></i><i style="width:70px;height:70px;background:var(--deep)"></i></div>
+    <div class="dots" id="d2" style="right:90px;bottom:260px"><i style="width:110px;height:110px;background:var(--deep)"></i><i style="width:110px;height:110px;background:var(--deep)"></i></div>
+    <p class="t abs" id="s1a" style="top:700px">عاجبتك حاجة</p>
+    <p class="t abs q" id="s1b" style="top:860px">من موقع برّا؟</p>
+  </div>
+
+  <div class="scene" id="s2">
+    <p class="t abs" id="s2a">ومش عارف<br>كيف تشريها؟</p>
+    <div class="card" id="s2card" style="top:900px"><img class="mk" src="mark-white.png"><div class="chip"></div><div class="num">•••• •••• •••• 1234</div><div class="nm">LOCAL CARD</div></div>
+    <div class="rej" id="s2rej" style="top:1440px"><span>البطاقة مرفوضة</span><span>✕</span></div>
+  </div>
+
+  <div class="scene" id="s3">
+    <img class="mk" id="s3mk" src="mark-green.png">
+    <p class="t abs" id="s3t">توا تحلّها لك</p>
+  </div>
+
+  <div class="scene" id="s4">
+    <p class="t abs h" id="s4h">ثلاث خطوات بس</p>
+    <div class="step" id="st1" style="top:520px"><div class="n">1</div><div><p class="tt">ابعتلنا رابط المنتج</p><p class="sd">من أي موقع في العالم</p></div></div>
+    <div class="step" id="st2" style="top:880px"><div class="n">2</div><div><p class="tt">ادفع بالدينار</p><p class="sd">السعر واضح وشامل الشحن</p></div></div>
+    <div class="step" id="st3" style="top:1240px"><div class="n">3</div><div><p class="tt">نوصلوه لباب حوشك</p><p class="sd">وتتابع طلبك خطوة بخطوة</p></div></div>
+  </div>
+
+  <div class="scene" id="s5">
+    <p class="t abs" id="s5t">وكمان…<br>بطاقة دولية</p>
+    <div class="card" id="s5card" style="top:820px"><img class="mk" src="mark-white.png"><div class="chip"></div><div class="num">•••• •••• •••• 2026</div><div class="nm">TAAWA CARD</div></div>
+    <p class="t abs s" id="s5s">للاشتراكات والدفع أونلاين</p>
+  </div>
+
+  <div class="scene" id="s6">
+    <img class="mk" id="s6mk" src="mark-white.png">
+    <img class="wd" id="s6wd" src="word.png">
+    <p class="t abs tag" id="s6tag">أي متجر في العالم، قريب منك</p>
+    <div class="btn" id="s6btn">راسلنا توّا</div>
+    <p class="t abs wa" id="s6wa">على الواتساب والماسنجر</p>
+  </div>
+  <div id="bar"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const cl=(v)=>Math.max(0,Math.min(1,v));
+const p=(t,a,d)=>cl((t-a)/d);
+const out=x=>1-Math.pow(1-x,3);
+const back=x=>{const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+// scene windows [start,end]
+const SC={s1:[0,3.4],s2:[3.4,7],s3:[7,10],s4:[10,19.4],s5:[19.4,23.4],s6:[23.4,28]};
+const DUR=28;
+function rise(el,t,a,dist=80,d=.5){const k=out(p(t,a,d));el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dist}px)`;}
+function pop(el,t,a,d=.6,extra=''){const k=p(t,a,d);const s=back(k);el.style.opacity=cl(k*2);el.style.transform=`${extra} scale(${.4+.6*s})`;}
+window.render=function(t){
+  for(const [id,[a,b]] of Object.entries(SC)){
+    const el=$(id); const fin=p(t,a,.3), fout=1-p(t,b-.3,.3);
+    el.style.opacity=(t>=a&&t<b+0.01)?Math.min(fin,fout):0;
+  }
+  // s1
+  rise($('s1a'),t,.2); rise($('s1b'),t,.6);
+  pop($('d1'),t,.9,.5); pop($('d2'),t,1.1,.5);
+  // s2
+  rise($('s2a'),t,3.6);
+  {const k=out(p(t,4.1,.6));$('s2card').style.opacity=k;$('s2card').style.transform=`translateY(${(1-k)*200}px) rotate(${-6*k}deg)`;}
+  {const el=$('s2rej');pop(el,t,5.1,.4);const sh=p(t,5.4,.6);const x=sh>0&&sh<1?Math.sin(sh*Math.PI*8)*24*(1-sh):0;el.style.transform+=` translateX(${x}px)`;}
+  // s3
+  pop($('s3mk'),t,7.2,.8); rise($('s3t'),t,8.1);
+  // s4
+  rise($('s4h'),t,10.2);
+  [['st1',10.6],['st2',13.4],['st3',16.2]].forEach(([id,a],i)=>{
+    const el=$(id);const k=out(p(t,a,.5));el.style.opacity=k;
+    const active=(t>=a&&t<a+2.8)||(i==2&&t>=a);
+    el.style.transform=`translateX(${(1-k)*-160}px) scale(${active?1.03:1})`;
+    el.style.boxShadow=active?'0 24px 50px rgba(57,90,84,.22)':'none';
+    el.style.outline=active?'6px solid var(--sand)':'none';
+  });
+  // s5
+  rise($('s5t'),t,19.6);
+  {const k=out(p(t,20.1,.8));const el=$('s5card');el.style.opacity=k;el.style.transform=`perspective(1600px) rotateY(${(1-k)*70}deg) rotate(${-5*k}deg)`;}
+  rise($('s5s'),t,21);
+  // s6
+  pop($('s6mk'),t,23.6,.8); rise($('s6wd'),t,24.3,50);
+  rise($('s6tag'),t,24.7); pop($('s6btn'),t,25.3,.5);
+  {const b=$('s6btn');const pul=t>26?1+.04*Math.sin((t-26)*6):1;b.style.transform+=` scale(${pul})`;}
+  rise($('s6wa'),t,25.8);
+  $('bar').style.width=(t/DUR*100)+'%';
+};
+window.DUR=DUR;
+render(0);
+</script>
+</body>
+</html>
