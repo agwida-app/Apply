@@ -1,0 +1,87 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BoostPay } from "@/components/BoostPay";
+import { Alert, Badge, PageHeader, PlatformIcon, fmtDate } from "@/components/ui";
+import { BOOST_STATUS, daysLabel } from "@/lib/boost";
+import { db } from "@/lib/db";
+import { formatLyd } from "@/lib/plans";
+import { enabledMethods, METHOD_INFO, plutuDemo } from "@/lib/plutu";
+import { requireUser } from "@/lib/session";
+import { cancelBoostOrder } from "../../boost-actions";
+
+const STEPS = ["awaiting_payment", "paid", "running", "completed"];
+
+export default async function BoostOrderPage({ params, searchParams }: {
+  params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string; requested?: string; exists?: string; pay?: string }>;
+}) {
+  const [{ id }, q] = await Promise.all([params, searchParams]);
+  const user = await requireUser();
+  const order = await db.boostOrder.findFirst({ where: { id, userId: user.id }, include: { payments: { orderBy: { createdAt: "desc" } } } });
+  if (!order) notFound();
+  const st = BOOST_STATUS[order.status];
+  const step = STEPS.indexOf(order.status);
+  const manualPending = order.payments.some((p) => p.provider === "manual" && p.status === "pending");
+  const methods = enabledMethods().map((m) => ({ id: m, label: METHOD_INFO[m].label, desc: METHOD_INFO[m].desc }));
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      <PageHeader title="طلب تمويل" desc={`رقم الطلب ${order.id.slice(-8).toUpperCase()}`} action={<Link href="/dashboard/boost" className="btn-ghost">كل الطلبات</Link>} />
+      <div className="mb-4 space-y-2">
+        {q.exists && <Alert tone="blue">هذا المنشور عليه طلب تمويل مفتوح بالفعل.</Alert>}
+        {q.paid && <Alert tone="green">✅ تم الدفع. فريقنا يجهّز الإعلان الآن.</Alert>}
+        {q.requested && <Alert tone="amber">استلمنا إشعار التحويل، وسنؤكده بعد التحقق من وصول المبلغ.</Alert>}
+        {q.pay && q.pay !== "canceled" && <Alert tone="red">لم يكتمل الدفع. يمكنك المحاولة مرة أخرى.</Alert>}
+      </div>
+
+      <div className="card mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Badge tone={st?.tone}>{st?.label}</Badge>
+          <span className="faint text-xs">{fmtDate(order.createdAt)}</span>
+        </div>
+        <p className="muted mt-2 text-sm">{st?.desc}</p>
+        {step >= 0 && (
+          <div className="mt-4 grid grid-cols-4 gap-1 text-center text-xs">
+            {["الدفع", "التجهيز", "يعمل", "انتهى"].map((l, i) => (
+              <div key={l}>
+                <div className={`h-1.5 rounded-full ${i <= step ? "bg-brand-500" : ""}`} style={i <= step ? undefined : { background: "var(--surface-2)" }} />
+                <div className={`mt-1 ${i <= step ? "font-bold" : "faint"}`}>{l}</div>
+              </div>
+            ))}
+          </div>
+        )}
+        {order.startedAt && <p className="mt-3 text-sm">🚀 بدأ: {fmtDate(order.startedAt)}{order.endsAt && <> · ينتهي: {fmtDate(order.endsAt)}</>}</p>}
+        {order.adminNote && <div className="mt-3 whitespace-pre-line rounded-xl p-3 text-sm" style={{ background: "var(--surface-2)" }}><b>ملاحظة من الفريق:</b> {order.adminNote}</div>}
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="card">
+          <div className="mb-3 font-bold">المنشور</div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {order.postImage && <img src={order.postImage} alt="" className="mb-3 aspect-video w-full rounded-xl object-cover" />}
+          <div className="mb-1 flex items-center gap-2 text-sm font-bold"><PlatformIcon platform={order.platform} />{order.pageName}</div>
+          <p className="line-clamp-6 whitespace-pre-line text-sm">{order.postText || "بدون نص"}</p>
+          {order.postPermalink && <a href={order.postPermalink} target="_blank" rel="noreferrer" className="faint mt-2 inline-block text-xs hover:underline">فتح المنشور ↗</a>}
+          <dl className="mt-4 space-y-1 border-t pt-3 text-sm" style={{ borderColor: "var(--border)" }}>
+            <div className="flex justify-between"><dt className="muted">الباقة</dt><dd className="font-bold">{order.packageName}</dd></div>
+            <div className="flex justify-between"><dt className="muted">المدة</dt><dd>{daysLabel(order.days)}</dd></div>
+            <div className="flex justify-between"><dt className="muted">المبلغ</dt><dd className="font-bold">{formatLyd(order.amount)}</dd></div>
+          </dl>
+          {order.notes && <p className="faint mt-3 whitespace-pre-line text-xs">الجمهور المطلوب: {order.notes}</p>}
+        </div>
+
+        {order.status === "awaiting_payment" && (
+          <div className="card md:self-start">
+            <div className="mb-3 font-bold">الدفع</div>
+            <BoostPay orderId={order.id} amount={order.amount} methods={methods} bankInfo={process.env.BANK_TRANSFER_INFO} demo={plutuDemo()} manualPending={manualPending} />
+            {!manualPending && (
+              <form action={cancelBoostOrder} className="mt-4 text-center">
+                <input type="hidden" name="orderId" value={order.id} />
+                <button className="faint text-xs hover:underline">إلغاء الطلب</button>
+              </form>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

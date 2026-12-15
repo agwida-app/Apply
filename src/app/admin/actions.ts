@@ -128,7 +128,7 @@ export async function rejectPayment(f: FormData) {
   const id = str(f, "id");
   const p = await db.payment.update({ where: { id }, data: { status: "canceled", error: str(f, "reason").slice(0, 300) || "رفض من الإدارة" } });
   const user = await db.user.findUniqueOrThrow({ where: { id: p.userId } });
-  if (user.subscriptionStatus === "pending") await db.user.update({ where: { id: user.id }, data: { subscriptionStatus: "none" } });
+  if (p.kind === "subscription" && user.subscriptionStatus === "pending") await db.user.update({ where: { id: user.id }, data: { subscriptionStatus: "none" } });
   await logEvent("warn", "admin", `رفض دفعة ${p.invoiceNo}`, p.userId);
   done(p.userId);
 }

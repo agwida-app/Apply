@@ -28,34 +28,35 @@ model User {
   createdAt          DateTime  @default(now())
   lastLoginAt        DateTime  @default(now())
 
-  pages   Page[]
-  rules   Rule[]
-  logs    ReplyLog[]
-  tickets  Ticket[]
-  events    SystemEvent[]
-  payments  Payment[]
-  media     Media[]
-  templates MessageTemplate[]
-  waNumbers WhatsAppNumber[]
-  waRules   WaRule[]
-  waLogs    WaLog[]
+  pages       Page[]
+  rules       Rule[]
+  logs        ReplyLog[]
+  tickets     Ticket[]
+  events      SystemEvent[]
+  payments    Payment[]
+  media       Media[]
+  templates   MessageTemplate[]
+  waNumbers   WhatsAppNumber[]
+  waRules     WaRule[]
+  waLogs      WaLog[]
+  boostOrders BoostOrder[]
 }
 
 model Page {
-  id          String   @id @default(cuid())
-  userId      String
-  platform    String // facebook | instagram | tiktok
-  externalId  String // Facebook Page ID أو Instagram Business ID
-  fbPageId    String // صفحة فيسبوك المرتبطة (لإنستغرام: الصفحة الأم)
-  name        String
-  pictureUrl  String?
-  accessToken String // توكن الوصول مشفّر
+  id             String    @id @default(cuid())
+  userId         String
+  platform       String // facebook | instagram | tiktok
+  externalId     String // Facebook Page ID أو Instagram Business ID
+  fbPageId       String // صفحة فيسبوك المرتبطة (لإنستغرام: الصفحة الأم)
+  name           String
+  pictureUrl     String?
+  accessToken    String // توكن الوصول مشفّر
   refreshToken   String? // تيك توك: توكن التجديد مشفّر
   tokenExpiresAt DateTime? // تيك توك: انتهاء توكن الوصول (24 ساعة)
-  active      Boolean  @default(true)
-  health      String   @default("ok") // ok | error
-  lastError   String?
-  createdAt   DateTime @default(now())
+  active         Boolean   @default(true)
+  health         String    @default("ok") // ok | error
+  lastError      String?
+  createdAt      DateTime  @default(now())
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   rules Rule[]
@@ -65,26 +66,26 @@ model Page {
 }
 
 model Rule {
-  id             String   @id @default(cuid())
-  userId         String
-  pageId         String
-  postId         String // معرّف المنشور في المنصة
-  postUrl        String?
-  postPreview    String?
-  postImage      String?
-  name           String?
-  enabled        Boolean  @default(true)
-  publicReply    Boolean  @default(true)
-  replyVariants  String   @default("[]") // JSON: عدة صيغ للرد العلني تُختار عشوائياً
-  privateReply   Boolean  @default(true)
-  dmMessage      String?
-  keywords       String   @default("[]") // JSON: فارغ = الرد على كل التعليقات
-  oncePerUser    Boolean  @default(true)
-  delaySeconds   Int      @default(0)
-  aiMode         Boolean  @default(false) // الرد بالذكاء الاصطناعي بدل الردود الثابتة
-  dmTemplateId   String? // رسالة تفاعلية (صور/بطاقات/أزرار) تُرسل في الخاص
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String
+  pageId        String
+  postId        String // معرّف المنشور في المنصة
+  postUrl       String?
+  postPreview   String?
+  postImage     String?
+  name          String?
+  enabled       Boolean  @default(true)
+  publicReply   Boolean  @default(true)
+  replyVariants String   @default("[]") // JSON: عدة صيغ للرد العلني تُختار عشوائياً
+  privateReply  Boolean  @default(true)
+  dmMessage     String?
+  keywords      String   @default("[]") // JSON: فارغ = الرد على كل التعليقات
+  oncePerUser   Boolean  @default(true)
+  delaySeconds  Int      @default(0)
+  aiMode        Boolean  @default(false) // الرد بالذكاء الاصطناعي بدل الردود الثابتة
+  dmTemplateId  String? // رسالة تفاعلية (صور/بطاقات/أزرار) تُرسل في الخاص
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user       User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   page       Page             @relation(fields: [pageId], references: [id], onDelete: Cascade)
@@ -142,14 +143,14 @@ model SystemEvent {
 }
 
 model Ticket {
-  id        String   @id @default(cuid())
-  userId    String
-  subject   String
-  status    String   @default("open") // open | answered | closed
-  unreadByUser  Boolean @default(false)
-  unreadByAdmin Boolean @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id            String   @id @default(cuid())
+  userId        String
+  subject       String
+  status        String   @default("open") // open | answered | closed
+  unreadByUser  Boolean  @default(false)
+  unreadByAdmin Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
   user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
   messages TicketMessage[]
@@ -169,7 +170,9 @@ model TicketMessage {
 model Payment {
   id            String    @id @default(cuid())
   userId        String
-  plan          String
+  kind          String    @default("subscription") // subscription | boost
+  boostOrderId  String?
+  plan          String // للتمويل: "boost"
   months        Int       @default(1)
   amount        Float
   currency      String    @default("LYD")
@@ -184,9 +187,11 @@ model Payment {
   createdAt     DateTime  @default(now())
   paidAt        DateTime?
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  boostOrder BoostOrder? @relation(fields: [boostOrderId], references: [id], onDelete: SetNull)
 
   @@index([status, createdAt])
+  @@index([boostOrderId])
 }
 
 // صور يرفعها العميل لاستخدامها في الرسائل (تُخدم عبر /api/media/:id لأن فيسبوك يحتاج رابطاً عاماً)
@@ -286,10 +291,55 @@ model WaLog {
 
 // طلبات حذف البيانات القادمة من فيسبوك (Data Deletion Callback) أو من العميل
 model DeletionRequest {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  fbUserId  String
+  source    String // meta | user
+  status    String   @default("done") // done | not_found
+  createdAt DateTime @default(now())
+}
+
+// ---------- تمويل المنشورات ----------
+// باقات يحدد المدير سعرها، ويطلبها العميل لمنشور من صفحاته، ثم ينفّذ المدير الإعلان من مدير الإعلانات
+model BoostPackage {
   id          String   @id @default(cuid())
-  code        String   @unique
-  fbUserId    String
-  source      String // meta | user
-  status      String   @default("done") // done | not_found
+  name        String
+  priceLyd    Float
+  days        Int
+  description String? // مثال: وصول متوقع 8,000 - 20,000 شخص
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
   createdAt   DateTime @default(now())
+
+  orders BoostOrder[]
+}
+
+model BoostOrder {
+  id            String    @id @default(cuid())
+  userId        String
+  pageId        String?
+  pageName      String
+  platform      String // facebook | instagram
+  postId        String
+  postText      String?
+  postImage     String?
+  postPermalink String?
+  packageId     String?
+  packageName   String
+  days          Int
+  amount        Float
+  notes         String? // ما يكتبه العميل: المدينة، الفئة، الهدف
+  status        String    @default("awaiting_payment") // awaiting_payment | paid | running | completed | rejected | canceled
+  adminNote     String? // ما يراه العميل من الإدارة
+  startedAt     DateTime?
+  endsAt        DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  package  BoostPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
+  payments Payment[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
 }

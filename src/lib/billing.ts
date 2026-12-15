@@ -29,6 +29,11 @@ export async function markPaymentPaid(paymentId: string, transactionId?: string 
   });
   if (claimed.count === 0) return false;
   const p = await db.payment.findUniqueOrThrow({ where: { id: paymentId } });
+  if (p.kind === "boost") {
+    if (p.boostOrderId) await db.boostOrder.updateMany({ where: { id: p.boostOrderId, status: { in: ["awaiting_payment", "canceled"] } }, data: { status: "paid" } });
+    await logEvent("warn", "boost", `طلب تمويل مدفوع بانتظار التنفيذ (${PROVIDER_LABEL[p.provider] ?? p.provider}): ${p.amount} ${p.currency}`, p.userId);
+    return true;
+  }
   await activatePlan(p.userId, p.plan as PlanId, p.months);
   await logEvent("info", "billing", `دفعة ناجحة (${PROVIDER_LABEL[p.provider] ?? p.provider}): ${p.amount} ${p.currency} - باقة ${PLANS[p.plan as PlanId]?.name} لمدة ${p.months} شهر`, p.userId);
   return true;

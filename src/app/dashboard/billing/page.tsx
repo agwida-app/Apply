@@ -19,7 +19,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
   const user = await requireUser();
   const [used, payments] = await Promise.all([
     repliesUsed(user.id),
-    db.payment.findMany({ where: { userId: user.id, NOT: { provider: { in: ["sadad", "edfali", "cards"] }, status: "pending" } }, orderBy: { createdAt: "desc" }, take: 10 }),
+    db.payment.findMany({ where: { userId: user.id, kind: "subscription", NOT: { provider: { in: ["sadad", "edfali", "cards"] }, status: "pending" } }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   const limit = limitsFor(user).repliesPerMonth;
   const active = hasActiveSubscription(user);

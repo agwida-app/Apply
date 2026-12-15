@@ -38,12 +38,14 @@ export default async function Payments({ searchParams }: { searchParams: Promise
       <div className="card">
         {payments.length === 0 ? <p className="muted text-sm">لا توجد مدفوعات</p> : (
           <div className="table-wrap"><table className="table">
-            <thead><tr><th>العميل</th><th>الباقة</th><th>المبلغ</th><th>الطريقة</th><th>المرجع</th><th>الحالة</th><th></th></tr></thead>
+            <thead><tr><th>العميل</th><th>البند</th><th>المبلغ</th><th>الطريقة</th><th>المرجع</th><th>الحالة</th><th></th></tr></thead>
             <tbody>
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td><Link href={`/admin/clients/${p.userId}`} className="font-bold hover:underline">{p.user.name}</Link><div className="faint text-xs">{fmtDate(p.createdAt)}</div></td>
-                  <td>{PLANS[p.plan as PlanId]?.name}<div className="faint text-xs">{p.months} شهر</div></td>
+                  <td>{p.kind === "boost"
+                    ? <>📣 تمويل منشور{p.boostOrderId && <div><Link href={`/admin/boosts?t=all#${p.boostOrderId}`} className="faint text-xs hover:underline">عرض الطلب</Link></div>}</>
+                    : <>{PLANS[p.plan as PlanId]?.name}<div className="faint text-xs">{p.months} شهر</div></>}</td>
                   <td className="whitespace-nowrap font-bold tabular-nums">{p.currency === "LYD" ? formatLyd(p.amount) : `${p.amount} ${p.currency}`}</td>
                   <td>{PROVIDER_LABEL[p.provider] ?? p.provider}{p.mobile && <div className="faint text-xs" dir="ltr">{p.mobile}</div>}</td>
                   <td className="text-xs" dir="ltr">{p.reference ?? p.transactionId ?? "—"}<div className="faint">{p.invoiceNo}</div></td>

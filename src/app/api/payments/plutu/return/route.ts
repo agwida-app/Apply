@@ -8,7 +8,8 @@ export const dynamic = "force-dynamic";
 
 /** يعود العميل هنا من صفحة دفع البطاقات المحلية مع نتيجة موقّعة من Plutu */
 export async function GET(req: NextRequest) {
-  const back = (q: string) => NextResponse.redirect(`${process.env.APP_URL}/dashboard/billing?${q}`);
+  let target = "/dashboard/billing";
+  const back = (q: string) => NextResponse.redirect(`${process.env.APP_URL}${target}?${q}`);
   let cb;
   try {
     cb = verifyCallback(req.nextUrl.searchParams);
@@ -21,6 +22,7 @@ export async function GET(req: NextRequest) {
   }
   const p = await db.payment.findUnique({ where: { invoiceNo: cb.invoiceNo } });
   if (!p || p.provider !== "cards") return back("pay=error");
+  if (p.kind === "boost" && p.boostOrderId) target = `/dashboard/boost/${p.boostOrderId}`;
 
   if (cb.approved) {
     if (Math.abs(cb.amount - p.amount) > 0.001) {

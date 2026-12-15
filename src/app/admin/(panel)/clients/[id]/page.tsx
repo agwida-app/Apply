@@ -161,7 +161,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <ul className="space-y-2 text-sm">
             {u.payments.map((p) => (
               <li key={p.id} className="flex justify-between gap-2">
-                <span>{formatLyd(p.amount)} · {PROVIDER_LABEL[p.provider] ?? p.provider} · {p.months} شهر <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span>
+                <span>{formatLyd(p.amount)} · {PROVIDER_LABEL[p.provider] ?? p.provider} · {p.kind === "boost" ? "تمويل منشور" : `${p.months} شهر`} <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span>
                 <Badge tone={p.status === "paid" ? "green" : p.status === "pending" ? "amber" : "red"}>{p.status === "paid" ? "مدفوع" : p.status === "pending" ? "معلّق" : p.status === "failed" ? "فشل" : "ملغى"}</Badge>
               </li>
             ))}
