@@ -10,6 +10,10 @@ export async function GET() {
     return NextResponse.json({ ok: true, db: "ok" });
   } catch (e) {
     const msg = (e as Error).message;
-    return NextResponse.json({ ok: false, db: /reach|connect|timed? ?out/i.test(msg) ? "unreachable" : "error" }, { status: 503 });
+    console.error("[health] db error:", msg);
+    // رمز الخطأ فقط (مثلاً P1000 = بيانات دخول خاطئة، P1001 = تعذر الوصول)، بدون تفاصيل الاتصال
+    const code = (e as { errorCode?: string; code?: string }).errorCode ?? (e as { code?: string }).code ?? null;
+    const hint = /tenant or user not found/i.test(msg) ? "tenant_not_found" : /password authentication failed/i.test(msg) ? "auth_failed" : /reach|connect|timed? ?out/i.test(msg) ? "unreachable" : "error";
+    return NextResponse.json({ ok: false, db: hint, code }, { status: 503 });
   }
 }

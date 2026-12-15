@@ -118,10 +118,14 @@ npm run dev               # http://localhost:3000
 
 ## النشر للإنتاج
 
-- غيّر `provider` في `prisma/schema.prisma` إلى `postgresql` (مثلاً Supabase أو Neon) و `DATABASE_URL`.
-- ولّد مفاتيح جديدة: `openssl rand -hex 32` لـ `ENCRYPTION_KEY`، وقيمة طويلة لـ `SESSION_SECRET`، وكلمة مرور قوية للإدارة.
-- `DEMO_MODE="false"`.
-- يعمل على Vercel أو أي سيرفر Node (يتطلب HTTPS حتى يقبل فيسبوك الـ Webhook).
+الإنتاج الحالي: **Vercel** (مشروع `radd-clickone`، منطقة فرانكفورت) + **Supabase** (مشروع `radd-clickone`).
+- الجداول في مخطط `app` (وليس `public`) حتى لا تُكشف عبر واجهة Supabase العامة، ويتصل التطبيق بمستخدم مخصص `radd_app` صلاحياته على هذا المخطط فقط.
+- `DATABASE_URL` يستخدم الـ Transaction Pooler (المنفذ 6543) مع `pgbouncer=true&connection_limit=1&schema=app`.
+- تعديل الجداول: ولّد SQL بـ `npx prisma migrate diff --from-schema-datasource prisma/schema.prisma --to-schema-datamodel prisma/schema.prisma --script` ونفّذه على مخطط `app`.
+- فحص الحالة: `GET /api/health`.
+- `ENCRYPTION_KEY` لا يُغيَّر بعد ربط العملاء لحساباتهم (التوكنات المخزنة مشفّرة به).
+- قبل مراجعة Meta: `DEMO_MODE="false"`.
+- يجب أن يعمل HTTPS حتى يقبل فيسبوك الـ Webhook.
 
 ## البنية التقنية
 
