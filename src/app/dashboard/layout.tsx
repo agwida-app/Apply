@@ -3,6 +3,7 @@ import { Avatar, Badge } from "@/components/ui";
 import { db } from "@/lib/db";
 import { SUB_STATUS_LABEL, hasActiveSubscription } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
+import { legal } from "@/lib/legal";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
@@ -14,7 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const active = hasActiveSubscription(user);
   return (
     <Shell
-      brand="ردّ"
+      brand={legal().appEn}
       nav={[
         { href: "/dashboard", label: "الرئيسية", icon: "🏠" },
         { href: "/dashboard/rules", label: "المنشورات والردود", icon: "💬" },

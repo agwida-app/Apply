@@ -2,6 +2,7 @@ import { Shell } from "@/components/Shell";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
 import { adminLogout } from "../actions";
+import { legal } from "@/lib/legal";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
@@ -11,7 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     db.payment.count({ where: { provider: "manual", status: "pending" } }),
   ]);
   return (
-    <Shell brand="ردّ · الإدارة"
+    <Shell brand={`${legal().appEn} · الإدارة`}
       nav={[
         { href: "/admin", label: "نظرة عامة", icon: "📊" },
         { href: "/admin/clients", label: "العملاء", icon: "👥" },

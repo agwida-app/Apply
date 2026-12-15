@@ -1,9 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { legal } from "@/lib/legal";
 
 export const metadata: Metadata = {
-  title: "ردّ — الرد التلقائي على التعليقات",
-  description: "رد تلقائي على تعليقات فيسبوك وإنستغرام وتيك توك ورسائل خاصة لعملائك",
+  title: `${legal().appEn} — الرد التلقائي على التعليقات والرسائل`,
+  description: "رد تلقائي على تعليقات ورسائل فيسبوك وماسنجر وإنستغرام وواتساب وتيك توك",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { LegalFooter } from "@/components/LegalPage";
 import { PLANS, PlanId } from "@/lib/plans";
+import { legal } from "@/lib/legal";
 
 const STEPS = [
   { icon: "🔗", title: "اربط صفحتك", desc: "اربط صفحة فيسبوك أو حساب إنستغرام أو تيك توك بضغطة زر." },
@@ -23,7 +24,7 @@ export default function Home() {
   return (
     <div>
       <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-5">
-        <span className="text-2xl font-bold text-brand-600">ردّ</span>
+        <span dir="ltr" className="text-2xl font-bold text-brand-600">{legal().appEn}</span>
         <div className="flex gap-2">
           <Link href="/login" className="btn-ghost">تسجيل الدخول</Link>
           <Link href="/login" className="btn-primary hidden sm:inline-flex">ابدأ مجاناً</Link>
@@ -36,7 +37,7 @@ export default function Home() {
           كل تعليق على منشورك<br /><span className="text-brand-600">يحصل على رد فوري</span>
         </h1>
         <p className="muted mx-auto mt-5 max-w-2xl text-lg">
-          ردّ يرد تلقائياً على تعليقات زبائنك ويرسل لهم رسالة خاصة بالتفاصيل — لا تضيّع أي زبون بعد اليوم.
+          {legal().app} يرد تلقائياً على تعليقات زبائنك ويرسل لهم رسالة خاصة بالتفاصيل — لا تضيّع أي زبون بعد اليوم.
         </p>
         <div className="mt-8 flex flex-wrap justify-center gap-3">
           <Link href="/login" className="btn-primary px-6 py-3 text-base">جرّب مجاناً {process.env.TRIAL_DAYS && Number(process.env.TRIAL_DAYS) > 0 ? `${process.env.TRIAL_DAYS} أيام` : ""}</Link>

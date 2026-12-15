@@ -45,7 +45,7 @@
 2. **App settings ← Basic**:
    | الحقل | القيمة |
    |---|---|
-   | Display name | `Radd`. لا تستخدم كلمات Facebook أو Meta أو WhatsApp أو Instagram في الاسم |
+   | Display name | `One Click`. لا تستخدم كلمات Facebook أو Meta أو WhatsApp أو Instagram في الاسم |
    | App icon | 1024×1024 PNG |
    | Privacy Policy URL | `https://النطاق/privacy` |
    | Terms of Service URL | `https://النطاق/terms` |
@@ -93,7 +93,7 @@
 
 ### نص «تعليمات الاختبار» (Testing instructions)
 ```
-Radd auto-replies to comments and messages on a business's Facebook Page, Instagram account and WhatsApp Business number.
+One Click auto-replies to comments and messages on a business's Facebook Page, Instagram account and WhatsApp Business number.
 
 How to test:
 1. Open https://DOMAIN/login and click "Continue with Facebook" (المتابعة باستخدام فيسبوك). Grant all permissions and select your test Page.
@@ -111,7 +111,7 @@ The interface is in Arabic; English labels are given in brackets above.
 
 **`pages_show_list`**
 ```
-After the business owner logs in with Facebook, we list the Pages they manage so they can choose which Page to connect to Radd for automatic comment replies. We only display the Page name and picture in our dashboard ("Connected accounts" screen).
+After the business owner logs in with Facebook, we list the Pages they manage so they can choose which Page to connect to One Click for automatic comment replies. We only display the Page name and picture in our dashboard ("Connected accounts" screen).
 ```
 الفيديو: تسجيل الدخول ← صفحة «الحسابات المربوطة» تعرض الصفحات ← الضغط على «ربط».
 
@@ -164,12 +164,12 @@ We send one private reply in Instagram Direct to users who commented on the busi
 
 **`business_management`**
 ```
-Required to list and access Pages and Instagram accounts that the business owner manages through their Business Portfolio, so they can connect those assets to Radd.
+Required to list and access Pages and Instagram accounts that the business owner manages through their Business Portfolio, so they can connect those assets to One Click.
 ```
 
 **`whatsapp_business_management`**
 ```
-Businesses connect their WhatsApp Business number to Radd through Embedded Signup. We use this permission to read the connected WhatsApp Business Account and phone number (display number, verified name) and to subscribe our app to the account's message webhooks so we can auto-reply. When the business disconnects the number we unsubscribe.
+Businesses connect their WhatsApp Business number to One Click through Embedded Signup. We use this permission to read the connected WhatsApp Business Account and phone number (display number, verified name) and to subscribe our app to the account's message webhooks so we can auto-reply. When the business disconnects the number we unsubscribe.
 ```
 الفيديو: صفحة «واتساب» ← «ربط رقم واتساب» ← نافذة Meta كاملة ← الرقم يظهر في اللوحة.
 
@@ -181,7 +181,7 @@ When a customer sends a message to the business's WhatsApp number, we reply auto
 
 **`email`** و **`public_profile`**
 ```
-We use the business owner's name, email and profile picture to create their Radd account, show who is logged in, and contact them about their subscription and support requests.
+We use the business owner's name, email and profile picture to create their One Click account, show who is logged in, and contact them about their subscription and support requests.
 ```
 
 ### أسباب الرفض الشائعة وكيف نتجنبها

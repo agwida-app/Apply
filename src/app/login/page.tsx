@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { isDemoMode } from "@/lib/meta";
+import { legal } from "@/lib/legal";
 
 const ERRORS: Record<string, string> = {
   oauth: "تعذر تسجيل الدخول بفيسبوك. حاول مرة أخرى.",
@@ -12,7 +13,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   return (
     <div className="grid min-h-screen place-items-center px-4">
       <div className="card w-full max-w-md p-8 text-center">
-        <Link href="/" className="text-3xl font-bold text-brand-600">ردّ</Link>
+        <Link href="/" dir="ltr" className="text-3xl font-bold text-brand-600">{legal().appEn}</Link>
         <h1 className="mt-6 text-xl font-bold">تسجيل الدخول</h1>
         <p className="muted mt-2 text-sm">سجّل الدخول بحساب فيسبوك الشخصي الذي يدير صفحتك. سنطلب فقط الصلاحيات اللازمة للرد على التعليقات وإرسال الرسائل.</p>
         {error && <div className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{ERRORS[error] ?? "حدث خطأ"}</div>}

@@ -2,8 +2,8 @@
 export const legal = () => ({
   company: process.env.LEGAL_NAME || "كليك وان",
   companyEn: process.env.LEGAL_NAME_EN || "Click One",
-  app: process.env.APP_NAME || "ردّ",
-  appEn: process.env.APP_NAME_EN || "Radd",
+  app: process.env.APP_NAME || "ون كليك",
+  appEn: process.env.APP_NAME_EN || "One Click",
   email: process.env.CONTACT_EMAIL || "",
   address: process.env.BUSINESS_ADDRESS || "",
   addressEn: process.env.BUSINESS_ADDRESS_EN || process.env.BUSINESS_ADDRESS || "",
