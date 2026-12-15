@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BoostTrust } from "@/components/BoostTrust";
 import { Alert, Badge, Empty, PageHeader, PlatformIcon, fmtDate } from "@/components/ui";
 import { BOOST_PLATFORMS, BOOST_STATUS, daysLabel } from "@/lib/boost";
 import { db } from "@/lib/db";
@@ -46,6 +47,8 @@ export default async function Boost({ searchParams }: { searchParams: Promise<{ 
           </div>
         </div>
       )}
+
+      {cheapest && pages.length > 0 && <BoostTrust businessId={process.env.META_BUSINESS_ID} />}
 
       {!cheapest ? (
         <Empty title="التمويل غير متاح حالياً" desc="سنعلن عن باقات التمويل قريباً." />
