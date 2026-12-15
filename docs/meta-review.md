@@ -16,19 +16,19 @@
 
 ## 1) النطاق والنشر (قبل التقديم)
 
-- اشترِ نطاقاً يحمل اسم النشاط أو الخدمة، مثلاً `clickone.ly` أو `radd.ly`. النطاق `.ly` يُسجَّل عبر nic.ly.
-- أنشئ بريداً على نفس النطاق (مثل `support@النطاق`). Meta تثق أكثر في بريد يطابق الموقع، ويمكن أن ترسل رمز التوثيق عليه.
-- انشر التطبيق على `https://النطاق` واضبط في الإعدادات:
+- النطاق: `oneclick.com.ly` (مسجّل عبر Libyan Spider، ومربوط بـ Vercel).
+- أنشئ بريداً على نفس النطاق (مثل `support@oneclick.com.ly`). Meta تثق أكثر في بريد يطابق الموقع، ويمكن أن ترسل رمز التوثيق عليه.
+- انشر التطبيق على `https://oneclick.com.ly` واضبط في الإعدادات:
   `DEMO_MODE="false"`، `APP_URL`، `CONTACT_EMAIL`، `BUSINESS_ADDRESS`، `BUSINESS_ADDRESS_EN`، `SUPPORT_WHATSAPP`.
 - تأكد أن هذه الروابط تفتح بدون تسجيل دخول:
-  - `https://النطاق/privacy`
-  - `https://النطاق/terms`
-  - `https://النطاق/data-deletion`
+  - `https://oneclick.com.ly/privacy`
+  - `https://oneclick.com.ly/terms`
+  - `https://oneclick.com.ly/data-deletion`
 
 ## 2) حساب الأعمال وتوثيق النشاط (Business Verification)
 
 1. من [business.facebook.com](https://business.facebook.com) أنشئ **Business Portfolio** باسم **كليك وان**، مكتوباً **حرفياً كما في السجل التجاري**. أي اختلاف ولو بحرف يسبب الرفض.
-2. الإعدادات ← معلومات النشاط (Business info): الاسم القانوني، العنوان، رقم الهاتف، والموقع `https://النطاق`.
+2. الإعدادات ← معلومات النشاط (Business info): الاسم القانوني، العنوان، رقم الهاتف، والموقع `https://oneclick.com.ly`.
 3. **تحقق النطاق (Domain verification)**: من Brand safety ← Domains، أضف النطاق وتحقق منه بسجل DNS من نوع TXT (أضيفه لك عند ربط النطاق)، أو بوسم meta في الصفحة الرئيسية.
 4. Security Center ← **Start verification**، ثم ارفع مستنداً واحداً يظهر فيه الاسم القانوني والعنوان:
    - مستخرج السجل التجاري، أو
@@ -47,24 +47,24 @@
    |---|---|
    | Display name | `One Click`. لا تستخدم كلمات Facebook أو Meta أو WhatsApp أو Instagram في الاسم |
    | App icon | 1024×1024 PNG |
-   | Privacy Policy URL | `https://النطاق/privacy` |
-   | Terms of Service URL | `https://النطاق/terms` |
-   | User data deletion | اختر **Data deletion callback URL**: `https://النطاق/api/meta/data-deletion` |
+   | Privacy Policy URL | `https://oneclick.com.ly/privacy` |
+   | Terms of Service URL | `https://oneclick.com.ly/terms` |
+   | User data deletion | اختر **Data deletion callback URL**: `https://oneclick.com.ly/api/meta/data-deletion` |
    | Category | Business and pages |
-   | App domains | `النطاق` |
+   | App domains | `oneclick.com.ly` |
    | Contact email | بريد النطاق |
    ثم ضع `META_APP_ID` و `META_APP_SECRET` في إعدادات الخادم.
 3. أضف المنتجات التالية:
    - **Facebook Login for Business**
-     - Valid OAuth Redirect URIs: `https://النطاق/api/auth/facebook/callback`
-     - Deauthorize callback URL: `https://النطاق/api/meta/deauthorize`
+     - Valid OAuth Redirect URIs: `https://oneclick.com.ly/api/auth/facebook/callback`
+     - Deauthorize callback URL: `https://oneclick.com.ly/api/meta/deauthorize`
      - **Configurations ← Create**: إعداد ثانٍ لواتساب من نوع *WhatsApp Embedded Signup*، بالصلاحيتين `whatsapp_business_management` و `whatsapp_business_messaging`. ضع الـ Configuration ID في `META_WA_CONFIG_ID`.
-   - **Webhooks**: الرابط `https://النطاق/api/webhooks/meta`، و Verify token = قيمة `META_VERIFY_TOKEN`.
+   - **Webhooks**: الرابط `https://oneclick.com.ly/api/webhooks/meta`، و Verify token = قيمة `META_VERIFY_TOKEN`.
      - Page: `feed`, `messages`, `messaging_postbacks`
      - Instagram: `comments`, `messages`
      - WhatsApp Business Account: `messages`
    - **Messenger**، و **Instagram** (Instagram API with Facebook Login)، و **WhatsApp**.
-4. **Allowed domains للـ JavaScript SDK** (Facebook Login ← Settings): أضف `https://النطاق`. نافذة ربط واتساب تحتاجه.
+4. **Allowed domains للـ JavaScript SDK** (Facebook Login ← Settings): أضف `https://oneclick.com.ly`. نافذة ربط واتساب تحتاجه.
 
 ## 4) واتساب: Tech Provider
 
@@ -96,7 +96,7 @@
 One Click auto-replies to comments and messages on a business's Facebook Page, Instagram account and WhatsApp Business number.
 
 How to test:
-1. Open https://DOMAIN/login and click "Continue with Facebook" (المتابعة باستخدام فيسبوك). Grant all permissions and select your test Page.
+1. Open https://oneclick.com.ly/login and click "Continue with Facebook" (المتابعة باستخدام فيسبوك). Grant all permissions and select your test Page.
    New accounts get a free trial automatically, so no payment is needed.
 2. Go to "Connected accounts" (الحسابات المربوطة) and click "Connect" (ربط) next to your Page / Instagram account.
 3. Go to "Posts & replies" (المنشورات والردود) → "+ Add post", choose a post, write a public reply and a private message, and save.
@@ -203,6 +203,6 @@ We use the business owner's name, email and profile picture to create their One 
 
 ## ما يحتاجه منك
 - [ ] السجل التجاري لـ «كليك وان»، مع العنوان ورقم الهاتف كما في المستند.
-- [ ] شراء النطاق، ثم أكمل أنا الربط والنشر.
+- [x] شراء النطاق `oneclick.com.ly` وربطه ونشر التطبيق عليه.
 - [ ] أيقونة التطبيق 1024×1024.
 - [ ] صفحة فيسبوك تجريبية، وحساب إنستغرام تجاري مربوط بها، ورقم هاتف غير مستخدم في واتساب لتسجيل الفيديوهات.
