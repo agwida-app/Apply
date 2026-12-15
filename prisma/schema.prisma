@@ -1,10 +1,10 @@
-// قاعدة البيانات: SQLite للتطوير، غيّر provider إلى "postgresql" للإنتاج.
+// قاعدة البيانات: PostgreSQL (Supabase). للتطوير المحلي شغّل Postgres محلياً أو استخدم مشروع Supabase للتطوير.
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
