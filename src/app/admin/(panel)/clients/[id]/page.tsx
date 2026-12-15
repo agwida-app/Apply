@@ -1,3 +1,4 @@
+import { repliesUsed } from "@/lib/usage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar, Badge, LOG_STATUS, PageHeader, PlatformIcon, SKIP_REASON, Stat, TICKET_STATUS, fmtDate } from "@/components/ui";
@@ -21,7 +22,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
   });
   if (!u) notFound();
   const [monthReplies, failed30, total, logs] = await Promise.all([
-    db.replyLog.count({ where: { userId: id, status: { in: ["done", "partial"] }, createdAt: { gte: startOfMonth() } } }),
+    repliesUsed(id),
     db.replyLog.count({ where: { userId: id, status: "failed", createdAt: { gte: new Date(Date.now() - 30 * 86400e3) } } }),
     db.replyLog.count({ where: { userId: id, status: { in: ["done", "partial"] } } }),
     db.replyLog.findMany({ where: { userId: id }, orderBy: { createdAt: "desc" }, take: 15 }),

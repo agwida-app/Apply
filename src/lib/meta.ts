@@ -17,7 +17,7 @@ export class MetaError extends Error {
 export const isDemoMode = () => process.env.DEMO_MODE === "true";
 const isDemoToken = (t: string) => t.startsWith("demo:");
 
-async function graph<T>(path: string, token: string, init?: { method?: string; body?: Record<string, unknown>; query?: Record<string, string> }): Promise<T> {
+export async function graph<T>(path: string, token: string, init?: { method?: string; body?: Record<string, unknown>; query?: Record<string, string> }): Promise<T> {
   const url = new URL(GRAPH() + path);
   for (const [k, v] of Object.entries(init?.query ?? {})) url.searchParams.set(k, v);
   url.searchParams.set("access_token", token);

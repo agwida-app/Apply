@@ -1,4 +1,5 @@
 "use server";
+import { aiRepliesUsed } from "@/lib/usage";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
 import { aiAvailable, generateAiReply, TONES } from "@/lib/ai";
@@ -25,7 +26,7 @@ export async function testAiReply(input: { businessInfo: string; tone: string; c
   const user = await requireUser();
   if (!aiAvailable()) return { error: "الرد الذكي غير مفعّل على الخادم بعد." };
   const limit = limitsFor(user).aiRepliesPerMonth;
-  const used = await db.replyLog.count({ where: { userId: user.id, aiUsed: true, createdAt: { gte: startOfMonth() } } });
+  const used = await aiRepliesUsed(user.id);
   if (used >= limit) return { error: limit ? "انتهى رصيد الردود الذكية لهذا الشهر." : "باقتك لا تشمل الرد الذكي. رقِّ إلى الاحترافية أو الأعمال." };
   if (!input.comment.trim()) return { error: "اكتب تعليقاً للتجربة." };
   const day = new Date().toISOString().slice(0, 10);

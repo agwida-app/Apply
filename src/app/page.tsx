@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalFooter } from "@/components/LegalPage";
 import { PLANS, PlanId } from "@/lib/plans";
 
 const STEPS = [
@@ -14,6 +15,7 @@ const FEATURES = [
   ["🔑", "كلمات مفتاحية", "رد فقط على من يكتب «السعر» أو «تم» أو أي كلمة تختارها."],
   ["👤", "اسم الزبون", "استخدم {name} ليظهر اسم المعلّق في الرد تلقائياً."],
   ["⏱", "تأخير ذكي", "أخّر الرد دقائق ليبدو بشرياً بدل الرد في نفس الثانية."],
+  ["🟢", "واتساب للأعمال", "رد تلقائي على رسائل واتساب بالكلمات المفتاحية والأزرار والذكاء الاصطناعي."],
   ["📊", "إحصائيات وسجل", "تابع كل تعليق وكل رد ونسبة النجاح من لوحتك."],
 ];
 
@@ -29,7 +31,7 @@ export default function Home() {
       </header>
 
       <section className="mx-auto max-w-4xl px-4 pb-16 pt-10 text-center sm:pt-20">
-        <span className="badge bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200">فيسبوك + إنستغرام + تيك توك</span>
+        <span className="badge bg-brand-100 text-brand-800 dark:bg-brand-900/50 dark:text-brand-200">فيسبوك + ماسنجر + إنستغرام + واتساب + تيك توك</span>
         <h1 className="mt-4 text-4xl font-bold leading-tight sm:text-6xl">
           كل تعليق على منشورك<br /><span className="text-brand-600">يحصل على رد فوري</span>
         </h1>
@@ -104,7 +106,7 @@ export default function Home() {
         </div>
       </section>
 
-      <footer className="faint py-10 text-center text-sm">© {new Date().getFullYear()} ردّ — جميع الحقوق محفوظة</footer>
+      <div className="mx-auto max-w-6xl px-4 pb-10"><LegalFooter /></div>
     </div>
   );
 }

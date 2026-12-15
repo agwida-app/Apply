@@ -1,4 +1,4 @@
-# ردّ — رد تلقائي على تعليقات فيسبوك وإنستغرام وتيك توك
+# ردّ — رد تلقائي على تعليقات فيسبوك وإنستغرام وتيك توك ورسائل واتساب
 
 عندما يعلّق الزبون على منشور، يرد التطبيق على تعليقه بالرد الذي اختاره صاحب الصفحة، ويرسل له رسالة خاصة (ماسنجر / Direct). الرد والرسالة يُحددان لكل منشور على حدة.
 
@@ -32,6 +32,7 @@ npm run dev               # http://localhost:3000
 3. أضف منتج **Webhooks**:
    - كائن **Page**: الرابط `https://نطاقك/api/webhooks/meta` و Verify Token = `META_VERIFY_TOKEN`، واشترك في الحقل `feed`.
    - كائن **Instagram**: نفس الرابط، واشترك في الحقل `comments`.
+   - كائن **WhatsApp Business Account**: نفس الرابط، واشترك في الحقل `messages`.
 4. أضف منتج **Messenger** و **Instagram** (لإرسال الرسائل الخاصة).
 5. الصلاحيات المطلوبة (تحتاج **App Review** من Meta قبل أن يستخدمها عملاء حقيقيون):
    `pages_show_list, pages_read_engagement, pages_read_user_content, pages_manage_metadata, pages_manage_engagement, pages_messaging, instagram_basic, instagram_manage_comments, instagram_manage_messages, business_management`
@@ -39,6 +40,22 @@ npm run dev               # http://localhost:3000
    - ستحتاج **Business Verification** وفيديو يشرح كيف يُستخدم كل إذن، وصفحة سياسة خصوصية.
 
 > قيود فيسبوك: رسالة خاصة **واحدة** فقط لكل تعليق، وخلال **7 أيام** من التعليق. الرد يكون فقط على التعليقات الرئيسية (لا على الردود داخلها)، ونتجاهل تعليقات الصفحة نفسها لتجنب الحلقات.
+
+## واتساب للأعمال
+
+من صفحة **واتساب** يربط العميل رقمه عبر نافذة Meta (Embedded Signup)، ثم يضيف ردوداً:
+- **كلمات مفتاحية** ← رد (نص، صورة، حتى 3 أزرار كل زر يفتح رداً آخر).
+- **رد افتراضي** عند عدم التطابق، لا يتكرر لنفس الزبون خلال مدة تهدئة (افتراضياً 12 ساعة) حتى لا يقاطع المحادثة.
+- **رد ذكي** بالذكاء الاصطناعي من «معلومات المتجر»، مع النص الثابت كاحتياط.
+- ردود واتساب تُحسب من نفس رصيد الردود الشهري، والرقم يُحسب كحساب من حد الباقة.
+
+الإعداد: `META_WA_CONFIG_ID` (إعداد Embedded Signup)، واشتراك الـ Webhook في حقل `messages` لكائن WhatsApp Business Account. التطبيق يجب أن يكون **Tech Provider**.
+
+## التوثيق والمراجعة لدى Meta
+
+الدليل الكامل خطوة بخطوة مع نصوص الصلاحيات الجاهزة: [`docs/meta-review.md`](docs/meta-review.md).
+- الصفحات القانونية: `/privacy` و `/terms` و `/data-deletion` (بيانات الجهة من `LEGAL_NAME` و `CONTACT_EMAIL` و `BUSINESS_ADDRESS`).
+- Data Deletion Callback: `/api/meta/data-deletion` — Deauthorize Callback: `/api/meta/deauthorize`.
 
 ## إعداد تيك توك
 

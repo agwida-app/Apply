@@ -36,3 +36,10 @@ body { -webkit-font-smoothing: antialiased; line-height: 1.7; }
   .chip { @apply rounded-xl border px-3 py-1.5 text-sm font-medium transition hover:bg-[var(--surface-2)]; border-color: var(--border); }
   .chip-on { @apply border-brand-500 bg-brand-50 text-brand-700 hover:bg-brand-50 dark:border-brand-400 dark:bg-brand-900/40 dark:text-brand-200; }
 }
+
+/* الصفحات القانونية */
+.legal h1 { @apply mb-2 text-3xl font-bold; }
+.legal h2 { @apply mb-2 mt-8 text-xl font-bold; }
+.legal p, .legal li { @apply leading-8; }
+.legal ul { @apply list-disc space-y-1 ps-6; }
+.legal a { @apply font-semibold text-brand-600 underline; }

@@ -1,3 +1,4 @@
+import { repliesUsed } from "@/lib/usage";
 import Link from "next/link";
 import { Alert, Badge, DailyBars, LOG_STATUS, PageHeader, Stat, TextLink, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -12,7 +13,7 @@ export default async function Overview() {
   const [pages, rules, monthReplies, recent, chartRows, failed] = await Promise.all([
     db.page.findMany({ where: { userId: user.id } }),
     db.rule.count({ where: { userId: user.id, enabled: true } }),
-    db.replyLog.count({ where: { userId: user.id, status: { in: ["done", "partial"] }, createdAt: { gte: startOfMonth() } } }),
+    repliesUsed(user.id),
     db.replyLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 6, include: { rule: true } }),
     db.replyLog.findMany({ where: { userId: user.id, status: { in: ["done", "partial"] }, createdAt: { gte: days[0] } }, select: { createdAt: true } }),
     db.replyLog.count({ where: { userId: user.id, status: "failed", createdAt: { gte: days[0] } } }),

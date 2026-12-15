@@ -36,6 +36,9 @@ model User {
   payments  Payment[]
   media     Media[]
   templates MessageTemplate[]
+  waNumbers WhatsAppNumber[]
+  waRules   WaRule[]
+  waLogs    WaLog[]
 }
 
 model Page {
@@ -212,4 +215,81 @@ model MessageTemplate {
 
   user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
   rules Rule[]
+}
+
+// رقم واتساب للأعمال (WhatsApp Cloud API) يربطه العميل عبر Embedded Signup
+model WhatsAppNumber {
+  id            String   @id @default(cuid())
+  userId        String
+  phoneNumberId String   @unique // معرّف الرقم في Cloud API
+  wabaId        String // حساب واتساب للأعمال
+  displayPhone  String
+  verifiedName  String?
+  accessToken   String // مشفّر
+  active        Boolean  @default(true)
+  health        String   @default("ok") // ok | error
+  lastError     String?
+  createdAt     DateTime @default(now())
+
+  user  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rules WaRule[]
+  logs  WaLog[]
+}
+
+// رد تلقائي في واتساب: كلمات مفتاحية -> رد (نص/صورة/أزرار). isDefault = الرد عند عدم تطابق أي كلمة
+model WaRule {
+  id            String   @id @default(cuid())
+  userId        String
+  numberId      String
+  name          String
+  keywords      String   @default("[]") // JSON
+  isDefault     Boolean  @default(false)
+  replyText     String   @default("")
+  imageUrl      String?
+  buttons       String   @default("[]") // JSON: { title, ruleId }[] (حتى 3 أزرار)
+  aiMode        Boolean  @default(false)
+  cooldownHours Int      @default(12) // للرد الافتراضي: لا يتكرر لنفس الشخص خلال هذه المدة
+  enabled       Boolean  @default(true)
+  sendCount     Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  number WhatsAppNumber @relation(fields: [numberId], references: [id], onDelete: Cascade)
+  logs   WaLog[]
+}
+
+// كل رسالة واتساب واردة وما حدث معها
+model WaLog {
+  id          String   @id @default(cuid())
+  userId      String
+  numberId    String
+  ruleId      String?
+  messageId   String   @unique // يمنع الرد المكرر عند إعادة إرسال الـ Webhook
+  contactId   String
+  contactName String?
+  text        String?
+  replyText   String?
+  status      String // done | failed | skipped
+  skipReason  String?
+  aiUsed      Boolean  @default(false)
+  error       String?
+  createdAt   DateTime @default(now())
+
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  number WhatsAppNumber @relation(fields: [numberId], references: [id], onDelete: Cascade)
+  rule   WaRule?        @relation(fields: [ruleId], references: [id], onDelete: SetNull)
+
+  @@index([numberId, contactId, createdAt])
+  @@index([userId, createdAt])
+}
+
+// طلبات حذف البيانات القادمة من فيسبوك (Data Deletion Callback) أو من العميل
+model DeletionRequest {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  fbUserId    String
+  source      String // meta | user
+  status      String   @default("done") // done | not_found
+  createdAt   DateTime @default(now())
 }

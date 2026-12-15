@@ -3,6 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { handleIncomingComment, IncomingComment } from "@/lib/engine";
 import { logEvent } from "@/lib/events";
 import { handleMessagingEvent, MessagingEvent } from "@/lib/inbox";
+import { handleWaMessage } from "@/lib/wa-engine";
+import { parseWaChange, WaIncoming } from "@/lib/whatsapp";
 
 export const dynamic = "force-dynamic";
 
@@ -35,12 +37,17 @@ export async function POST(req: NextRequest) {
 
   const comments: IncomingComment[] = [];
   const messages: { platform: "facebook" | "instagram"; accountId: string; ev: MessagingEvent }[] = [];
+  const waMessages: WaIncoming[] = [];
   for (const entry of body.entry ?? []) {
     for (const ev of entry.messaging ?? []) {
       if (body.object === "page" || body.object === "instagram") messages.push({ platform: body.object === "page" ? "facebook" : "instagram", accountId: entry.id, ev });
     }
     for (const ch of entry.changes ?? []) {
       const v = ch.value ?? {};
+      if (body.object === "whatsapp_business_account" && ch.field === "messages") {
+        waMessages.push(...parseWaChange(v));
+        continue;
+      }
       if (body.object === "page" && ch.field === "feed" && v.item === "comment" && v.verb === "add") {
         comments.push({
           platform: "facebook", accountId: entry.id, commentId: v.comment_id, postId: v.post_id,
@@ -58,6 +65,7 @@ export async function POST(req: NextRequest) {
   // نرد دائماً بـ 200 حتى لا يعيد فيسبوك الإرسال أو يعطّل الـ Webhook؛ الأخطاء تُسجل في لوحة الإدارة
   await Promise.all([
     ...comments.map((c) => handleIncomingComment(c).catch((e) => logEvent("error", "webhook", `comment ${c.commentId}: ${(e as Error).message}`))),
+    ...waMessages.map((m) => handleWaMessage(m).catch((e) => logEvent("error", "webhook", `whatsapp ${m.messageId}: ${(e as Error).message}`))),
     ...messages.map((m) => handleMessagingEvent(m.platform, m.accountId, m.ev).catch((e) => logEvent("error", "webhook", `message: ${(e as Error).message}`))),
   ]);
   return NextResponse.json({ ok: true });

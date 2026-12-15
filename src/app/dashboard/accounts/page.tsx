@@ -4,7 +4,7 @@ import { decrypt } from "@/lib/crypto";
 import { getManagedAccounts, ManagedAccount } from "@/lib/meta";
 import { hasActiveSubscription, limitsFor } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
-import { connectAccount, removeAccount, toggleAccount } from "../actions";
+import { connectAccount, deleteMyAccount, removeAccount, toggleAccount } from "../actions";
 
 const ERR: Record<string, string> = {
   limit: "وصلت للحد الأقصى من الحسابات في باقتك. رقِّ الباقة لإضافة المزيد.",
@@ -14,6 +14,7 @@ const ERR: Record<string, string> = {
   tiktok_oauth: "تعذر ربط حساب تيك توك. حاول مرة أخرى.",
   tiktok_scopes: "لم يتم منح صلاحيات قراءة التعليقات والرد عليها. أعد الربط ووافق على كل الصلاحيات.",
   tiktok_not_configured: "ربط تيك توك غير مُعدّ بعد (TIKTOK_APP_ID).",
+  confirm_delete: "لم يتم الحذف: اكتب كلمة «حذف» في الخانة للتأكيد.",
 };
 
 export default async function Accounts({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
@@ -107,6 +108,15 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
           ))}
         </div>
       )}
+    
+      <details className="card mt-12 border-red-200 dark:border-red-900">
+        <summary className="cursor-pointer text-sm font-bold text-red-600">حذف حسابي نهائياً</summary>
+        <p className="muted mt-3 text-sm">يحذف حسابك وكل الحسابات المربوطة والردود وسجل التعليقات والرسائل والصور فوراً، ولا يمكن التراجع. الاشتراك المتبقي لا يُسترد.</p>
+        <form action={deleteMyAccount} className="mt-3 flex flex-wrap gap-2">
+          <input name="confirm" className="input w-48" placeholder="اكتب: حذف" autoComplete="off" />
+          <button className="btn bg-red-600 py-2 text-white hover:bg-red-700">حذف نهائي</button>
+        </form>
+      </details>
     </div>
   );
 }

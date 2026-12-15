@@ -6,9 +6,10 @@ import { requireUser } from "@/lib/session";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const [unread, broken] = await Promise.all([
+  const [unread, broken, waBroken] = await Promise.all([
     db.ticket.count({ where: { userId: user.id, unreadByUser: true } }),
     db.page.count({ where: { userId: user.id, health: "error" } }),
+    db.whatsAppNumber.count({ where: { userId: user.id, health: "error" } }),
   ]);
   const active = hasActiveSubscription(user);
   return (
@@ -17,6 +18,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       nav={[
         { href: "/dashboard", label: "الرئيسية", icon: "🏠" },
         { href: "/dashboard/rules", label: "المنشورات والردود", icon: "💬" },
+        { href: "/dashboard/whatsapp", label: "واتساب", icon: "🟢", badge: waBroken },
         { href: "/dashboard/messages", label: "الرسائل التفاعلية", icon: "🛍" },
         { href: "/dashboard/ai", label: "الرد الذكي", icon: "🤖" },
         { href: "/dashboard/accounts", label: "الحسابات المربوطة", icon: "🔗", badge: broken },

@@ -1,3 +1,4 @@
+import { aiRepliesUsed } from "@/lib/usage";
 import { AiTester } from "@/components/AiTester";
 import { Alert, PageHeader, Stat, TextLink } from "@/components/ui";
 import { aiAvailable, aiConfigured, TONES } from "@/lib/ai";
@@ -10,7 +11,7 @@ import { saveAiSettings } from "../ai-actions";
 export default async function AiPage() {
   const user = await requireUser();
   const [used, rules] = await Promise.all([
-    db.replyLog.count({ where: { userId: user.id, aiUsed: true, createdAt: { gte: startOfMonth() } } }),
+    aiRepliesUsed(user.id),
     db.rule.count({ where: { userId: user.id, aiMode: true, enabled: true } }),
   ]);
   const limit = limitsFor(user).aiRepliesPerMonth;

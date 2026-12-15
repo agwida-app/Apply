@@ -24,7 +24,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
             <button className="btn-ghost w-full py-3">🧪 دخول تجريبي (بدون فيسبوك)</button>
           </form>
         )}
-        <p className="faint mt-6 text-xs">بالمتابعة أنت توافق على شروط الاستخدام وسياسة الخصوصية.</p>
+        <p className="faint mt-6 text-xs">بالمتابعة أنت توافق على <Link href="/terms" className="underline">شروط الاستخدام</Link> و<Link href="/privacy" className="underline">سياسة الخصوصية</Link>.</p>
       </div>
     </div>
   );

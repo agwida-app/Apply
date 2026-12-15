@@ -1,3 +1,4 @@
+import { repliesUsed } from "@/lib/usage";
 import { Checkout } from "@/components/Checkout";
 import { Alert, Badge, PageHeader, fmtDate } from "@/components/ui";
 import { PROVIDER_LABEL } from "@/lib/billing";
@@ -17,7 +18,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
   const q = await searchParams;
   const user = await requireUser();
   const [used, payments] = await Promise.all([
-    db.replyLog.count({ where: { userId: user.id, status: { in: ["done", "partial"] }, createdAt: { gte: startOfMonth() } } }),
+    repliesUsed(user.id),
     db.payment.findMany({ where: { userId: user.id, NOT: { provider: { in: ["sadad", "edfali", "cards"] }, status: "pending" } }, orderBy: { createdAt: "desc" }, take: 10 }),
   ]);
   const limit = limitsFor(user).repliesPerMonth;

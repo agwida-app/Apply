@@ -10,7 +10,9 @@ import { getManagedAccounts, Post, subscribePage, unsubscribePage } from "@/lib/
 import { classifyError, findPostFor, listPostsFor, replyMaxLength, supportsPrivateReply } from "@/lib/platforms";
 import { DURATIONS, hasActiveSubscription, limitsFor, PLANS, PlanId, priceLydFor } from "@/lib/plans";
 import { newInvoiceNo } from "@/lib/billing";
-import { requireUser } from "@/lib/session";
+import { accountsCount } from "@/lib/usage";
+import { clearSession, requireUser } from "@/lib/session";
+import { deleteUserData } from "@/lib/deletion";
 import { priceFor, stripe, stripeEnabled } from "@/lib/stripe";
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -29,7 +31,7 @@ export async function connectAccount(form: FormData) {
   const existing = await db.page.findUnique({ where: { platform_externalId: { platform, externalId } } });
   if (existing && existing.userId !== user.id) redirect("/dashboard/accounts?error=taken");
   if (!existing) {
-    const count = await db.page.count({ where: { userId: user.id } });
+    const count = await accountsCount(user.id);
     if (count >= limitsFor(user).pages) redirect("/dashboard/accounts?error=limit");
   }
   try {
@@ -246,4 +248,13 @@ export async function requestManualPayment(form: FormData) {
   if (!hasActiveSubscription(user)) await db.user.update({ where: { id: user.id }, data: { subscriptionStatus: "pending", plan } });
   await logEvent("warn", "billing", `طلب تفعيل باقة ${PLANS[plan].name} (${months} شهر - ${amount} د.ل) بتحويل يدوي. المرجع: ${ref || "—"}`, user.id);
   redirect("/dashboard/billing?requested=1");
+}
+
+// ---------- حذف الحساب ----------
+export async function deleteMyAccount(form: FormData) {
+  const user = await requireUser();
+  if (String(form.get("confirm") ?? "").trim() !== "حذف") redirect("/dashboard/accounts?error=confirm_delete");
+  const code = await deleteUserData(user.fbUserId, "user");
+  await clearSession();
+  redirect(`/data-deletion?code=${code}`);
 }

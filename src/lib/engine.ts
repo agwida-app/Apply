@@ -4,6 +4,7 @@ import { classifyError, replyMaxLength, sendPrivateReply, sendPrivateTemplate, s
 import { toTemplateData } from "./messenger";
 import { aiAvailable, generateAiReply } from "./ai";
 import { hasActiveSubscription, limitsFor } from "./plans";
+import { aiRepliesUsed, repliesUsed } from "./usage";
 import { matchesKeywords, parseList, pick, renderTemplate } from "./text";
 
 export type IncomingComment = {
@@ -19,10 +20,7 @@ export type IncomingComment = {
 
 const MAX_ATTEMPTS = 3;
 
-export function startOfMonth() {
-  const d = new Date();
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
+export { startOfMonth } from "./usage";
 
 /** يُستدعى لكل تعليق جديد يصل من الـ Webhook (أو من المحاكاة في الوضع التجريبي) */
 export async function handleIncomingComment(c: IncomingComment) {
@@ -54,7 +52,7 @@ export async function handleIncomingComment(c: IncomingComment) {
     await logEvent("warn", "engine", `تعليق تم تجاهله لأن الاشتراك غير نشط (${page.name})`, page.userId);
     return skip("subscription_inactive");
   }
-  const used = await db.replyLog.count({ where: { userId: page.userId, status: { in: ["done", "partial"] }, createdAt: { gte: startOfMonth() } } });
+  const used = await repliesUsed(page.userId);
   if (used >= limitsFor(page.user).repliesPerMonth) {
     await logEvent("warn", "engine", `تم الوصول للحد الشهري من الردود`, page.userId);
     return skip("quota_exceeded");
@@ -111,7 +109,7 @@ export async function processLog(id: string) {
   // الرد الذكي: نولّده مرة واحدة ونحفظه، فإعادة المحاولة ترسل نفس النص
   let aiPublic = log.aiPublicText, aiDm = log.aiDmText;
   if (rule.aiMode && !log.aiUsed && aiAvailable()) {
-    const used = await db.replyLog.count({ where: { userId: log.userId, aiUsed: true, createdAt: { gte: startOfMonth() } } });
+    const used = await aiRepliesUsed(log.userId);
     if (used < limitsFor(page.user).aiRepliesPerMonth) {
       try {
         const ai = await generateAiReply({
