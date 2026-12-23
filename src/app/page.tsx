@@ -88,7 +88,7 @@ export default function Home() {
       <section id="pricing" className="mx-auto max-w-6xl px-4 py-12">
         <h2 className="mb-2 text-center text-3xl font-bold">الأسعار</h2>
         <p className="muted mb-8 text-center">ادفع بسداد، إدفع لي، البطاقات المصرفية المحلية أو التحويل — وخصم حتى 20% عند الاشتراك السنوي</p>
-        <div className="grid gap-4 md:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
           {(Object.keys(PLANS) as PlanId[]).map((id) => {
             const p = PLANS[id];
             const featured = id === "pro";

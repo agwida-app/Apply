@@ -1,6 +1,8 @@
 import { db } from "./db";
 import { encrypt } from "./crypto";
+import { cookies } from "next/headers";
 import { logEvent } from "./events";
+import { REFERRED_BONUS_DAYS } from "./referral";
 
 /** إنشاء/تحديث العميل بعد تسجيل الدخول بفيسبوك */
 export async function upsertUserFromFacebook(me: { id: string; name: string; email: string | null; picture: string | null }, userToken: string, isDemo = false) {
@@ -11,10 +13,13 @@ export async function upsertUserFromFacebook(me: { id: string; name: string; ema
       data: { name: me.name, email: me.email ?? existing.email, avatarUrl: me.picture, fbUserToken: encrypt(userToken), lastLoginAt: new Date() },
     });
   }
-  const trialDays = Number(process.env.TRIAL_DAYS ?? 0);
+  // رابط إحالة: /r/CODE يحفظ الرمز في كوكي حتى التسجيل
+  const ref = (await cookies()).get("ref")?.value?.toUpperCase();
+  const referrer = ref && /^[A-Z0-9]{6}$/.test(ref) ? await db.user.findUnique({ where: { referralCode: ref }, select: { id: true } }) : null;
+  const trialDays = Number(process.env.TRIAL_DAYS ?? 0) + (referrer ? REFERRED_BONUS_DAYS : 0);
   const user = await db.user.create({
     data: {
-      fbUserId: me.id, name: me.name, email: me.email, avatarUrl: me.picture, fbUserToken: encrypt(userToken), isDemo,
+      fbUserId: me.id, name: me.name, email: me.email, avatarUrl: me.picture, fbUserToken: encrypt(userToken), isDemo, referredById: referrer?.id,
       ...(trialDays > 0 ? { subscriptionStatus: "trialing", subscriptionEndsAt: new Date(Date.now() + trialDays * 86400e3) } : {}),
     },
   });

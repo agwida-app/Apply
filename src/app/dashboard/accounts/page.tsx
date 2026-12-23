@@ -5,6 +5,7 @@ import { getManagedAccounts, ManagedAccount } from "@/lib/meta";
 import { hasActiveSubscription, limitsFor } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 import { connectAccount, deleteMyAccount, removeAccount, toggleAccount } from "../actions";
+import { setClientLabel } from "../store-actions";
 
 const ERR: Record<string, string> = {
   limit: "وصلت للحد الأقصى من الحسابات في باقتك. رقِّ الباقة لإضافة المزيد.",
@@ -21,6 +22,9 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
   const { error, ok } = await searchParams;
   const user = await requireUser();
   const pages = await db.page.findMany({ where: { userId: user.id }, include: { _count: { select: { rules: true } } }, orderBy: { createdAt: "asc" } });
+  // باقة الوكالة: تصنيف الصفحات حسب العميل
+  const agency = user.plan === "agency" && user.subscriptionStatus === "active";
+  const clients = Object.entries(pages.reduce<Record<string, number>>((a, p) => (p.clientLabel ? { ...a, [p.clientLabel]: (a[p.clientLabel] ?? 0) + 1 } : a), {}));
 
   let available: ManagedAccount[] = [];
   let fetchError: string | null = null;
@@ -42,17 +46,20 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
       {error && <Alert tone="red">{ERR[error] ?? "حدث خطأ"}</Alert>}
       {ok && <Alert tone="green">تم ربط الحساب بنجاح ✓ الآن أضف منشوراً لتبدأ الردود.</Alert>}
 
+      {agency && clients.length > 0 && (
+        <div className="mb-4 flex flex-wrap gap-2 text-sm"><span className="faint">عملاؤك:</span>{clients.map(([c, n]) => <span key={c} className="chip">👤 {c} · {n}</span>)}</div>
+      )}
       {pages.length === 0 ? (
         <Empty title="لا توجد حسابات مربوطة" desc="اختر من صفحاتك بالأسفل لربطها." />
       ) : (
         <div className="grid gap-3 md:grid-cols-2">
-          {pages.map((p) => (
+          {[...pages].sort((a, b) => (a.clientLabel ?? "\uffff").localeCompare(b.clientLabel ?? "\uffff", "ar")).map((p) => (
             <div key={p.id} className="card">
               <div className="flex items-center gap-3">
                 <Avatar src={p.pictureUrl} name={p.name} size={44} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 font-bold"><PlatformIcon platform={p.platform} /> <span className="truncate">{p.name}</span></div>
-                  <div className="faint text-xs">{p._count.rules} منشور مضاف</div>
+                  <div className="faint text-xs">{p._count.rules} منشور مضاف{p.clientLabel && <> · 👤 {p.clientLabel}</>}</div>
                 </div>
                 {p.health === "error" ? <Badge tone="red">⚠ يحتاج إعادة ربط</Badge> : p.active ? <Badge tone="green">● يعمل</Badge> : <Badge>متوقف</Badge>}
               </div>
@@ -63,6 +70,13 @@ export default async function Accounts({ searchParams }: { searchParams: Promise
                     ? <a href="/api/auth/tiktok" className="font-bold underline">إعادة ربط تيك توك</a>
                     : <><a href="/api/auth/facebook" className="font-bold underline">إعادة تسجيل الدخول بفيسبوك</a> ثم اضغط «ربط» على الحساب من القائمة بالأسفل.</>}
                 </div>
+              )}
+              {agency && (
+                <form action={setClientLabel} className="mt-3 flex gap-2">
+                  <input type="hidden" name="id" value={p.id} />
+                  <input name="clientLabel" className="input py-1.5 text-sm" placeholder="اسم العميل (باقة الوكالة)" defaultValue={p.clientLabel ?? ""} />
+                  <button className="btn-ghost py-1.5 text-xs">حفظ</button>
+                </form>
               )}
               <div className="mt-4 flex gap-2">
                 <form action={toggleAccount}><input type="hidden" name="id" value={p.id} /><button className="btn-ghost py-2 text-xs">{p.active ? "⏸ إيقاف مؤقت" : "▶ تشغيل"}</button></form>

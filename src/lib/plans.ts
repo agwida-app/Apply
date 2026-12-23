@@ -1,4 +1,4 @@
-export type PlanId = "starter" | "pro" | "business";
+export type PlanId = "starter" | "pro" | "business" | "agency";
 
 export const PLANS: Record<PlanId, {
   name: string; price: number; priceLyd: number; pages: number; rules: number; repliesPerMonth: number; aiRepliesPerMonth: number; features: string[];
@@ -14,6 +14,10 @@ export const PLANS: Record<PlanId, {
   business: {
     name: "الأعمال", price: 49, priceLyd: 300, pages: 10, rules: 200, repliesPerMonth: 100000, aiRepliesPerMonth: 10000,
     features: ["10 صفحات", "200 منشور نشط", "100,000 رد شهرياً", "🤖 10,000 رد ذكي", "دعم أولوية"],
+  },
+  agency: {
+    name: "الوكالة", price: 119, priceLyd: 750, pages: 40, rules: 1000, repliesPerMonth: 400000, aiRepliesPerMonth: 40000,
+    features: ["لمديري الصفحات والمسوقين", "40 صفحة لعملائك من حساب واحد", "تصنيف الصفحات حسب العميل", "1,000 منشور نشط", "🤖 40,000 رد ذكي", "دعم أولوية على واتساب"],
   },
 };
 

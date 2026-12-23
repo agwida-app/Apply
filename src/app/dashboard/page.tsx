@@ -6,17 +6,22 @@ import { startOfMonth } from "@/lib/engine";
 import { hasActiveSubscription, limitsFor } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 import { bucketByDay, lastNDays } from "@/lib/stats";
+import { InstallApp } from "@/components/Pwa";
+import { dailyStats } from "@/lib/summary";
+import { fmtPrice } from "@/lib/store";
 
 export default async function Overview() {
   const user = await requireUser();
   const days = lastNDays(14);
-  const [pages, rules, monthReplies, recent, chartRows, failed] = await Promise.all([
+  const [pages, rules, monthReplies, recent, chartRows, failed, today, openHandoffs] = await Promise.all([
     db.page.findMany({ where: { userId: user.id } }),
     db.rule.count({ where: { userId: user.id, enabled: true } }),
     repliesUsed(user.id),
     db.replyLog.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 6, include: { rule: true } }),
     db.replyLog.findMany({ where: { userId: user.id, status: { in: ["done", "partial"] }, createdAt: { gte: days[0] } }, select: { createdAt: true } }),
     db.replyLog.count({ where: { userId: user.id, status: "failed", createdAt: { gte: days[0] } } }),
+    dailyStats(user.id),
+    db.handoff.count({ where: { userId: user.id, status: "open", pausedUntil: { gt: new Date() } } }),
   ]);
   const limits = limitsFor(user);
   const active = hasActiveSubscription(user);
@@ -28,6 +33,7 @@ export default async function Overview() {
   const steps = [
     { done: active, label: "فعّل اشتراكك", href: "/dashboard/billing" },
     { done: pages.length > 0, label: "اربط صفحة فيسبوك أو حساب إنستغرام", href: "/dashboard/accounts" },
+    { done: !!user.niche || !!user.businessInfo?.trim(), label: "اختر قالباً جاهزاً لنشاطك", href: "/dashboard/templates" },
     { done: rules > 0, label: "اختر منشوراً واكتب الرد والرسالة", href: "/dashboard/rules/new" },
   ];
   const onboarding = steps.some((s) => !s.done);
@@ -43,9 +49,32 @@ export default async function Overview() {
         <Alert tone="blue">أنت في الفترة التجريبية حتى {fmtDate(user.subscriptionEndsAt)}. <TextLink href="/dashboard/billing">اختر باقة</TextLink></Alert>
       )}
 
+      <InstallApp />
+      {openHandoffs > 0 && <Alert tone="amber">🙋 {openHandoffs} زبون ينتظر ردك شخصياً. <TextLink href="/dashboard/alerts">افتح التنبيهات</TextLink></Alert>}
+
+      <div className="card mb-6 bg-gradient-to-l from-brand-50 to-transparent dark:from-brand-950/40">
+        <div className="mb-3 flex items-center justify-between font-bold">📊 ملخص اليوم <span className="faint text-xs font-normal">يصلك كل مساء الساعة 9</span></div>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            ["💬", "ردود", today.replies, "/dashboard/activity"],
+            ["🛒", "طلبات جديدة", today.orders, "/dashboard/orders"],
+            ["💰", "قيمة الطلبات", today.ordersValue ? fmtPrice(today.ordersValue) : "—", "/dashboard/orders"],
+            ["🛡", "تعليقات مخفية", today.hidden, "/dashboard/protection"],
+            ["🔁", "متابعات", today.followUps, "/dashboard/automation"],
+            ["🙋", "تحويل لك", today.handoffs, "/dashboard/alerts"],
+          ].map(([icon, label, v, href]) => (
+            <Link key={label as string} href={href as string} className="rounded-xl p-3 transition hover:shadow-soft" style={{ background: "var(--surface)" }}>
+              <div className="muted text-xs">{icon} {label}</div>
+              <div className="mt-1 text-2xl font-bold tabular-nums">{typeof v === "number" ? v.toLocaleString("ar") : v}</div>
+            </Link>
+          ))}
+        </div>
+        {today.topPost && <p className="mt-3 text-sm">🔥 أكثر منشور تفاعلاً اليوم: <b>«{today.topPost.title}»</b> ({today.topPost.count} تعليق)</p>}
+      </div>
+
       {onboarding && (
         <div className="card mb-6">
-          <div className="mb-3 font-bold">ابدأ في 3 خطوات</div>
+          <div className="mb-3 font-bold">ابدأ في 4 خطوات</div>
           <ol className="space-y-2">
             {steps.map((s, i) => (
               <li key={s.label} className="flex items-center gap-3">

@@ -201,3 +201,9 @@ const DEMO_POSTS: Post[] = [
   { id: "1002", text: "وصلت المجموعة الجديدة من الحقائب 👜 علّق بكلمة \"تم\" ليصلك الكتالوج", image: null, permalink: "https://facebook.com/demo/posts/1002", createdAt: new Date(Date.now() - 86400e3).toISOString() },
   { id: "1003", text: "مسابقة! علّق بلونك المفضل وادخل السحب على قسيمة شرائية 🎁", image: null, permalink: "https://facebook.com/demo/posts/1003", createdAt: new Date(Date.now() - 3 * 86400e3).toISOString() },
 ];
+
+/** إخفاء تعليق (يبقى ظاهراً لكاتبه وأصدقائه فقط في فيسبوك، ومخفياً للجميع في إنستغرام) */
+export async function hideComment(acc: { platform: string; accessToken: string }, commentId: string) {
+  if (isDemoToken(acc.accessToken)) return;
+  await graph(`/${commentId}`, acc.accessToken, { method: "POST", body: acc.platform === "instagram" ? { hide: true } : { is_hidden: true } });
+}

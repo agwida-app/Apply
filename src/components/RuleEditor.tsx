@@ -7,13 +7,13 @@ import { PlatformIcon } from "./ui";
 
 type PageOpt = { id: string; name: string; platform: string };
 
-const REPLY_TEMPLATES = [
+const BASE_REPLY_TEMPLATES = [
   "شكراً على تعليقك {name} 🌷 أرسلنا لك التفاصيل على الخاص",
   "أهلاً {name}! تفقّد رسائلك الخاصة 📩",
   "تم الرد عليك في الخاص ✅",
   "شكراً لتفاعلك، سنرد عليك حالاً 🙏",
 ];
-const DM_TEMPLATES = [
+const BASE_DM_TEMPLATES = [
   "أهلاً {name} 👋 شكراً لاهتمامك! السعر: ___ والتوصيل متاح لكل المدن. للطلب أرسل الاسم والعنوان ورقم الهاتف.",
   "مرحباً {name}! هذا رابط الكتالوج الكامل: ___ \nلأي استفسار نحن هنا 🌷",
   "شكراً لتعليقك {name} 🎁 تم تسجيل مشاركتك في المسابقة. سنعلن الفائز قريباً!",
@@ -42,7 +42,13 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function RuleEditor({ pages, initial, templates = [] }: { pages: PageOpt[]; initial?: RuleInput & { id: string; pageName: string; platform: string }; templates?: { id: string; name: string }[] }) {
+export function RuleEditor({ pages, initial, templates = [], suggest }: {
+  pages: PageOpt[]; initial?: RuleInput & { id: string; pageName: string; platform: string }; templates?: { id: string; name: string }[];
+  /** ردود جاهزة حسب نوع النشاط (القوالب) */
+  suggest?: { replies: string[]; dms: string[]; keywords: string[] };
+}) {
+  const REPLY_TEMPLATES = suggest?.replies.length ? [...suggest.replies, ...BASE_REPLY_TEMPLATES] : BASE_REPLY_TEMPLATES;
+  const DM_TEMPLATES = suggest?.dms.length ? [...suggest.dms, ...BASE_DM_TEMPLATES] : BASE_DM_TEMPLATES;
   const router = useRouter();
   const editing = !!initial;
   const [pageId, setPageId] = useState(initial?.pageId ?? pages[0]?.id ?? "");
@@ -55,8 +61,8 @@ export function RuleEditor({ pages, initial, templates = [] }: { pages: PageOpt[
   const [publicReply, setPublicReply] = useState(initial?.publicReply ?? true);
   const [variants, setVariants] = useState<string[]>(initial?.replyVariants.length ? initial.replyVariants : [REPLY_TEMPLATES[0]]);
   const [privateReply, setPrivateReply] = useState(initial?.privateReply ?? true);
-  const [dm, setDm] = useState(initial?.dmMessage ?? "");
-  const [keywords, setKeywords] = useState((initial?.keywords ?? []).join("، "));
+  const [dm, setDm] = useState(initial?.dmMessage ?? (suggest?.dms[0] ?? ""));
+  const [keywords, setKeywords] = useState((initial?.keywords ?? suggest?.keywords ?? []).join("، "));
   const [oncePerUser, setOncePerUser] = useState(initial?.oncePerUser ?? true);
   const [delay, setDelay] = useState(initial?.delaySeconds ?? 0);
   const [aiMode, setAiMode] = useState(initial?.aiMode ?? false);

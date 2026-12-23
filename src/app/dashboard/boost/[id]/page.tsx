@@ -21,6 +21,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
   const st = BOOST_STATUS[order.status];
   const step = STEPS.indexOf(order.status);
   const manualPending = order.payments.some((p) => p.provider === "manual" && p.status === "pending");
+  const hasResults = [order.resultReach, order.resultImpressions, order.resultEngagements, order.resultMessages, order.resultClicks].some((v) => v != null);
   const methods = enabledMethods().map((m) => ({ id: m, label: METHOD_INFO[m].label, desc: METHOD_INFO[m].desc }));
 
   return (
@@ -50,6 +51,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
           </div>
         )}
         {order.startedAt && <p className="mt-3 text-sm">🚀 بدأ: {fmtDate(order.startedAt)}{order.endsAt && <> · ينتهي: {fmtDate(order.endsAt)}</>}</p>}
+        {hasResults && <BoostReport order={order} />}
         {order.adminNote && <div className="mt-3 whitespace-pre-line rounded-xl p-3 text-sm" style={{ background: "var(--surface-2)" }}><b>ملاحظة من الفريق:</b> {order.adminNote}</div>}
       </div>
 
@@ -72,7 +74,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
         {order.status === "awaiting_payment" && (
           <div className="card md:self-start">
             <div className="mb-3 font-bold">الدفع</div>
-            <BoostPay orderId={order.id} amount={order.amount} methods={methods} bankInfo={process.env.BANK_TRANSFER_INFO} demo={plutuDemo()} manualPending={manualPending} />
+            <BoostPay orderId={order.id} amount={order.amount} methods={methods} bankInfo={process.env.BANK_TRANSFER_INFO} demo={plutuDemo()} manualPending={manualPending} walletBalance={user.walletBalance} />
             {!manualPending && (
               <form action={cancelBoostOrder} className="mt-4 text-center">
                 <input type="hidden" name="orderId" value={order.id} />
@@ -82,6 +84,40 @@ export default async function BoostOrderPage({ params, searchParams }: {
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+const n = (v: number | null) => (v == null ? "—" : v.toLocaleString("ar-LY"));
+
+/** تقرير نتائج الإعلان: يكتبه الفريق من مدير الإعلانات بعد انتهاء التمويل */
+function BoostReport({ order }: { order: { id: string; amount: number; resultReach: number | null; resultImpressions: number | null; resultEngagements: number | null; resultMessages: number | null; resultClicks: number | null; resultNote: string | null; postId: string; pageId: string | null } }) {
+  const perK = order.resultReach ? (order.amount / order.resultReach) * 1000 : null;
+  const perMsg = order.resultMessages ? order.amount / order.resultMessages : null;
+  const stats = [
+    ["👥", "وصل إلى", order.resultReach, "شخص"],
+    ["👁", "مرات الظهور", order.resultImpressions, ""],
+    ["❤️", "تفاعل", order.resultEngagements, "إعجاب وتعليق ومشاركة"],
+    ["💬", "رسائل", order.resultMessages, "زبون راسلك"],
+    ["🔗", "نقرات", order.resultClicks, ""],
+  ] as const;
+  return (
+    <div className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-700 dark:bg-emerald-950/30">
+      <div className="mb-3 flex items-center gap-2 text-lg font-bold">📊 تقرير نتائج الإعلان</div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {stats.filter(([, , v]) => v != null).map(([icon, label, v, hint]) => (
+          <div key={label} className="rounded-xl p-3" style={{ background: "var(--surface)" }}>
+            <div className="muted text-xs">{icon} {label}</div>
+            <div className="text-2xl font-bold tabular-nums">{n(v)}</div>
+            {hint && <div className="faint text-[11px]">{hint}</div>}
+          </div>
+        ))}
+      </div>
+      {(perK || perMsg) && (
+        <p className="mt-3 text-sm">💡 {perK && <>كل 1,000 شخص كلّفوك <b>{perK.toFixed(2)} د.ل</b></>}{perK && perMsg && " · "}{perMsg && <>كل رسالة زبون كلّفتك <b>{perMsg.toFixed(2)} د.ل</b></>}</p>
+      )}
+      {order.resultNote && <p className="mt-2 whitespace-pre-line text-sm"><b>رأي الفريق:</b> {order.resultNote}</p>}
+      {order.pageId && <Link href={`/dashboard/boost/new?page=${order.pageId}&post=${encodeURIComponent(order.postId)}`} className="btn-primary mt-3 inline-block">📣 موّل المنشور مرة أخرى</Link>}
     </div>
   );
 }

@@ -65,6 +65,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
         demo={plutuDemo()}
         manualAction={requestManualPayment}
         stripeAction={startCheckout}
+        walletBalance={user.walletBalance}
       />
       {active && <p className="faint mt-2 text-xs">عند التجديد تُضاف المدة الجديدة إلى نهاية اشتراكك الحالي.</p>}
 

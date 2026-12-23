@@ -40,6 +40,7 @@ export const LOG_STATUS: Record<string, { label: string; tone: keyof typeof TONE
   pending: { label: "⏱ مجدول", tone: "blue" },
   processing: { label: "… جارٍ", tone: "blue" },
   skipped: { label: "– تم التجاهل", tone: "gray" },
+  hidden: { label: "🛡 أُخفي", tone: "red" },
 };
 
 export const SKIP_REASON: Record<string, string> = {
@@ -50,6 +51,12 @@ export const SKIP_REASON: Record<string, string> = {
   account_suspended: "الحساب موقوف",
   rule_deleted: "تم حذف القاعدة",
   ai_skipped: "الذكاء الاصطناعي اعتبره سبام/إساءة",
+  handoff: "حُوّل لموظف (طلب شخصاً أو غاضب)",
+  handoff_paused: "الرد الآلي متوقف لهذا الزبون (محوّل لموظف)",
+  hidden_insult: "أُخفي: إساءة أو سب",
+  hidden_phone: "أُخفي: رقم هاتف",
+  hidden_link: "أُخفي: رابط خارجي",
+  hidden_blocked: "أُخفي: كلمة محظورة",
 };
 
 export function Empty({ title, desc, action }: { title: string; desc?: string; action?: React.ReactNode }) {
@@ -122,3 +129,23 @@ export function DailyBars({ data }: { data: { day: string; count: number }[] }) 
 export const TICKET_STATUS: Record<string, { label: string; tone: "blue" | "green" | "gray" }> = {
   open: { label: "مفتوحة", tone: "blue" }, answered: { label: "تم الرد", tone: "green" }, closed: { label: "مغلقة", tone: "gray" },
 };
+
+/** مفتاح تشغيل/إيقاف يعمل داخل نماذج الخادم (checkbox باسم الحقل) */
+export function Switch({ name, defaultChecked, label, desc }: { name: string; defaultChecked?: boolean; label: React.ReactNode; desc?: React.ReactNode }) {
+  return (
+    <label className="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" name={name} defaultChecked={defaultChecked} className="peer sr-only" />
+      <span className="relative mt-0.5 h-6 w-11 shrink-0 rounded-full bg-slate-300 transition after:absolute after:right-[1.375rem] after:top-0.5 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition-all peer-checked:bg-brand-600 peer-checked:after:right-0.5 peer-focus-visible:ring-4 peer-focus-visible:ring-brand-100 dark:bg-slate-600" />
+      <span><span className="block text-sm font-bold">{label}</span>{desc && <span className="faint mt-0.5 block text-xs">{desc}</span>}</span>
+    </label>
+  );
+}
+
+/** تبويبات روابط بسيطة */
+export function Tabs({ items, active }: { items: { href: string; label: React.ReactNode; id: string }[]; active: string }) {
+  return (
+    <div className="mb-4 flex flex-wrap gap-2">
+      {items.map((t) => <Link key={t.id} href={t.href} className={`chip ${active === t.id ? "chip-on" : ""}`}>{t.label}</Link>)}
+    </div>
+  );
+}

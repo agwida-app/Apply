@@ -9,7 +9,7 @@ export function stripe() {
 }
 
 export function priceFor(plan: PlanId) {
-  return { starter: process.env.STRIPE_PRICE_STARTER, pro: process.env.STRIPE_PRICE_PRO, business: process.env.STRIPE_PRICE_BUSINESS }[plan];
+  return { starter: process.env.STRIPE_PRICE_STARTER, pro: process.env.STRIPE_PRICE_PRO, business: process.env.STRIPE_PRICE_BUSINESS, agency: process.env.STRIPE_PRICE_AGENCY }[plan];
 }
 
 export function planForPrice(priceId: string | undefined): PlanId | null {

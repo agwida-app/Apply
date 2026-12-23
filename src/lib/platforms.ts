@@ -86,3 +86,8 @@ export async function sendPrivateTemplate(page: Page, commentId: string, t: Temp
     await sendMessage(acc, { comment_id: commentId }, { text: firstText(t) ?? "أهلاً بك 👋", quick_replies: showMore("عرض التفاصيل ⬇", 0) });
   }
 }
+
+/** رسالة نصية لزبون راسل الصفحة (خلال نافذة الـ 24 ساعة) */
+export async function sendTextToUser(page: Page, userId: string, text: string) {
+  await sendMessage({ fbPageId: page.fbPageId, accessToken: await accessTokenFor(page) }, { id: userId }, { text });
+}

@@ -3,6 +3,7 @@ import { RuleEditor } from "@/components/RuleEditor";
 import { Empty, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
+import { nicheById } from "@/lib/niches";
 
 export default async function NewRule() {
   const user = await requireUser();
@@ -15,7 +16,7 @@ export default async function NewRule() {
       <PageHeader title="إضافة منشور" desc="اختر المنشور ثم حدد الرد والرسالة الخاصة" />
       {pages.length === 0
         ? <Empty title="اربط حساباً أولاً" desc="يجب ربط صفحة فيسبوك أو حساب إنستغرام قبل إضافة منشور." action={<Link href="/dashboard/accounts" className="btn-primary">ربط حساب</Link>} />
-        : <RuleEditor pages={pages} templates={templates} />}
+        : <RuleEditor pages={pages} templates={templates} suggest={(() => { const n = nicheById(user.niche); return n ? { replies: n.replies, dms: n.dms, keywords: n.keywords } : undefined; })()} />}
     </div>
   );
 }

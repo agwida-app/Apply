@@ -13,6 +13,8 @@ import { aiAvailable, generateAiChatReply } from "./ai";
 import { hasActiveSubscription, limitsFor } from "./plans";
 import { matchesKeywords, parseList, renderTemplate } from "./text";
 import { aiRepliesUsed, repliesUsed } from "./usage";
+import { afterReply, beforeReply } from "./conversation";
+import { businessContext } from "./store";
 import { markRead, parseButtonPayload, sendWaMessage, WaButton, WaIncoming } from "./whatsapp";
 
 export function parseButtons(json: string): WaButton[] {
@@ -63,14 +65,24 @@ export async function handleWaMessage(m: WaIncoming) {
     return finish({ status: "skipped", skipReason: "quota_exceeded" });
   }
 
+  const contact = { id: m.from, name: m.name };
+  const typed = !!m.text.trim() && !parseButtonPayload(m.buttonPayload);
+  if (typed) {
+    const pre = await beforeReply(number.user, "whatsapp", number.id, contact, m.text);
+    if (pre.stop) return pre.reply ? finish({ status: "done", replyText: pre.reply }) : finish({ status: "skipped", skipReason: pre.reason });
+  }
+
   const { rule, reason } = await pickRule(number.id, m);
-  if (!rule) return finish({ status: "skipped", skipReason: reason });
+  if (!rule) {
+    if (typed) await afterReply(number.user, "whatsapp", number.id, contact, m.text, false);
+    return finish({ status: "skipped", skipReason: reason });
+  }
 
   let text = renderTemplate(rule.replyText, { name: m.name });
   let aiUsed = false;
   if (rule.aiMode && aiAvailable() && m.text.trim() && (await aiRepliesUsed(number.userId)) < limitsFor(number.user).aiRepliesPerMonth) {
     try {
-      const ai = await generateAiChatReply({ businessInfo: number.user.businessInfo ?? "", tone: number.user.aiTone, contactName: m.name, message: m.text });
+      const ai = await generateAiChatReply({ businessInfo: await businessContext(number.user), tone: number.user.aiTone, contactName: m.name, message: m.text });
       aiUsed = true;
       if (!ai.shouldReply) return finish({ status: "skipped", skipReason: "ai_skipped", ruleId: rule.id, aiUsed });
       text = ai.reply;
@@ -86,6 +98,7 @@ export async function handleWaMessage(m: WaIncoming) {
     await markRead(token, number.phoneNumberId, m.messageId);
     await db.waRule.update({ where: { id: rule.id }, data: { sendCount: { increment: 1 } } });
     if (number.health !== "ok") await db.whatsAppNumber.update({ where: { id: number.id }, data: { health: "ok", lastError: null } });
+    if (typed) await afterReply(number.user, "whatsapp", number.id, contact, m.text, true);
     return finish({ status: "done", ruleId: rule.id, replyText: text, aiUsed });
   } catch (e) {
     const msg = (e as Error).message;

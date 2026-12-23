@@ -1,12 +1,16 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { legal } from "@/lib/legal";
+import { RegisterSW } from "@/components/Pwa";
 
 export const metadata: Metadata = {
   title: `${legal().appEn} — الرد التلقائي على التعليقات والرسائل`,
   description: "رد تلقائي على تعليقات ورسائل فيسبوك وماسنجر وإنستغرام وواتساب وتيك توك",
+  manifest: "/manifest.webmanifest",
+  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  appleWebApp: { capable: true, title: "One Click", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#6a4ee0" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
       </head>
-      <body className="min-h-screen font-sans" style={{ ["--font-tajawal" as string]: "'Tajawal'" }}>{children}</body>
+      <body className="min-h-screen font-sans" style={{ ["--font-tajawal" as string]: "'Tajawal'" }}>{children}<RegisterSW /></body>
     </html>
   );
 }

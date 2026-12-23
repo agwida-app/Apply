@@ -4,7 +4,7 @@ import { BOOST_STATUS, daysLabel } from "@/lib/boost";
 import { db } from "@/lib/db";
 import { startOfMonth } from "@/lib/usage";
 import { formatLyd } from "@/lib/plans";
-import { completeBoost, rejectBoost, saveBoostNote, startBoost } from "../../boost-actions";
+import { completeBoost, rejectBoost, saveBoostNote, saveBoostResults, startBoost } from "../../boost-actions";
 
 const TABS = [["paid", "بانتظار التنفيذ"], ["running", "تعمل الآن"], ["awaiting_payment", "بانتظار الدفع"], ["done", "منتهية/مرفوضة"], ["all", "الكل"]] as const;
 
@@ -77,6 +77,21 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
                     {o.status === "paid" && <button formAction={startBoost} className="btn-primary">🚀 بدأ الإعلان</button>}
                     {o.status === "running" && <button formAction={completeBoost} className="btn-primary">✓ انتهى</button>}
                     {(o.status === "paid" || o.status === "awaiting_payment") && <button formAction={rejectBoost} className="btn-ghost text-red-600">رفض</button>}
+                  </form>
+                )}
+                {(o.status === "running" || o.status === "completed") && (
+                  <form action={saveBoostResults} className="mt-3 border-t pt-3" style={{ borderColor: "var(--border)" }}>
+                    <input type="hidden" name="id" value={o.id} />
+                    <div className="mb-2 text-sm font-bold">📊 تقرير النتائج للعميل <span className="faint text-xs font-normal">(من مدير الإعلانات)</span></div>
+                    <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+                      {([["resultReach", "الوصول", o.resultReach], ["resultImpressions", "مرات الظهور", o.resultImpressions], ["resultEngagements", "التفاعل", o.resultEngagements], ["resultMessages", "الرسائل", o.resultMessages], ["resultClicks", "النقرات", o.resultClicks]] as const).map(([k, l, v]) => (
+                        <div key={k}><label className="label text-xs">{l}</label><input name={k} className="input" dir="ltr" inputMode="numeric" defaultValue={v ?? ""} /></div>
+                      ))}
+                    </div>
+                    <div className="mt-2 flex flex-wrap items-end gap-2">
+                      <div className="min-w-[14rem] flex-1"><label className="label text-xs">رأي الفريق / نصيحة</label><input name="resultNote" className="input" defaultValue={o.resultNote ?? ""} placeholder="مثال: أفضل تفاعل من طرابلس، ننصح بتمويل فيديو المرة القادمة" /></div>
+                      <button className="btn-primary">حفظ التقرير</button>
+                    </div>
                   </form>
                 )}
                 {o.status !== "awaiting_payment" && o.adminNote && ["completed", "rejected"].includes(o.status) && <p className="faint mt-2 text-xs">ملاحظة: {o.adminNote}</p>}

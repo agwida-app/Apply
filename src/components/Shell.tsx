@@ -23,7 +23,7 @@ export function ThemeToggle() {
   );
 }
 
-export type NavItem = { href: string; label: string; icon: string; badge?: number };
+export type NavItem = { href: string; label: string; icon: string; badge?: number; section?: string };
 
 export function Shell({ nav, brand, user, children }: { nav: NavItem[]; brand: string; user: React.ReactNode; children: React.ReactNode }) {
   const path = usePathname();
@@ -32,14 +32,15 @@ export function Shell({ nav, brand, user, children }: { nav: NavItem[]; brand: s
 
   const links = (
     <nav className="flex flex-col gap-1">
-      {nav.map((n) => (
+      {nav.map((n) => [
+        n.section && <div key={`s-${n.section}`} className="faint px-3 pb-1 pt-4 text-[11px] font-bold uppercase tracking-wide">{n.section}</div>,
         <Link key={n.href} href={n.href} onClick={() => setOpen(false)}
           className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition ${isActive(n.href) ? "bg-brand-50 font-semibold text-brand-700 dark:bg-brand-900/40 dark:text-brand-200" : "muted font-medium hover:bg-[var(--surface-2)]"}`}>
           <span className="text-lg">{n.icon}</span>
           <span className="flex-1">{n.label}</span>
           {!!n.badge && <span className="rounded-full bg-rose-500 px-2 text-xs text-white">{n.badge}</span>}
-        </Link>
-      ))}
+        </Link>,
+      ])}
     </nav>
   );
 

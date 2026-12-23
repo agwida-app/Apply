@@ -2,9 +2,11 @@ import crypto from "node:crypto";
 import { db } from "./db";
 import { logEvent } from "./events";
 import { PLANS, PlanId } from "./plans";
+import { rewardReferrer } from "./referral";
+import { topupPaid } from "./wallet";
 
 export const PROVIDER_LABEL: Record<string, string> = {
-  sadad: "سداد", edfali: "إدفع لي", cards: "بطاقة مصرفية محلية", manual: "تحويل يدوي", stripe: "بطاقة دولية",
+  sadad: "سداد", edfali: "إدفع لي", cards: "بطاقة مصرفية محلية", manual: "تحويل يدوي", stripe: "بطاقة دولية", wallet: "المحفظة",
 };
 
 export function newInvoiceNo() {
@@ -34,7 +36,12 @@ export async function markPaymentPaid(paymentId: string, transactionId?: string 
     await logEvent("warn", "boost", `طلب تمويل مدفوع بانتظار التنفيذ (${PROVIDER_LABEL[p.provider] ?? p.provider}): ${p.amount} ${p.currency}`, p.userId);
     return true;
   }
+  if (p.kind === "wallet") {
+    await topupPaid(p);
+    return true;
+  }
   await activatePlan(p.userId, p.plan as PlanId, p.months);
+  await rewardReferrer(p.userId).catch((e) => logEvent("error", "billing", `مكافأة الإحالة: ${(e as Error).message}`, p.userId));
   await logEvent("info", "billing", `دفعة ناجحة (${PROVIDER_LABEL[p.provider] ?? p.provider}): ${p.amount} ${p.currency} - باقة ${PLANS[p.plan as PlanId]?.name} لمدة ${p.months} شهر`, p.userId);
   return true;
 }

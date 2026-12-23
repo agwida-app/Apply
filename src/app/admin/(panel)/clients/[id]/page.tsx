@@ -74,6 +74,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
             <span className="font-bold">{u.plan ? PLANS[u.plan as PlanId]?.name : "—"}</span>
           </div>
           {u.subscriptionEndsAt && <div className="muted text-sm">ينتهي: {fmtDate(u.subscriptionEndsAt)}</div>}
+          <div className="muted text-sm">👛 رصيد المحفظة: <b>{formatLyd(u.walletBalance)}</b>{u.referredById && " · 🎁 مسجّل برابط إحالة"}</div>
           {u.stripeCustomerId && <div className="faint text-xs" dir="ltr">Stripe: {u.stripeCustomerId}</div>}
           <form action={activateSubscription} className="space-y-2 rounded-xl p-3" style={{ background: "var(--surface-2)" }}>
             <input type="hidden" name="userId" value={u.id} />
@@ -161,7 +162,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <ul className="space-y-2 text-sm">
             {u.payments.map((p) => (
               <li key={p.id} className="flex justify-between gap-2">
-                <span>{formatLyd(p.amount)} · {PROVIDER_LABEL[p.provider] ?? p.provider} · {p.kind === "boost" ? "تمويل منشور" : `${p.months} شهر`} <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span>
+                <span>{formatLyd(p.amount)} · {PROVIDER_LABEL[p.provider] ?? p.provider} · {p.kind === "boost" ? "تمويل منشور" : p.kind === "wallet" ? "شحن محفظة" : `${p.months} شهر`} <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span>
                 <Badge tone={p.status === "paid" ? "green" : p.status === "pending" ? "amber" : "red"}>{p.status === "paid" ? "مدفوع" : p.status === "pending" ? "معلّق" : p.status === "failed" ? "فشل" : "ملغى"}</Badge>
               </li>
             ))}

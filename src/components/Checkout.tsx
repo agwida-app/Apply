@@ -1,8 +1,9 @@
 "use client";
 import { useMemo, useState, useTransition } from "react";
 import { confirmLocalPayment, startLocalPayment } from "@/app/dashboard/payments";
+import { paySubscriptionFromWallet } from "@/app/dashboard/wallet-actions";
 
-type Plan = { id: "starter" | "pro" | "business"; name: string; priceLyd: number; price: number; features: string[] };
+type Plan = { id: "starter" | "pro" | "business" | "agency"; name: string; priceLyd: number; price: number; features: string[] };
 type Method = { id: "sadad" | "edfali" | "cards"; label: string; desc: string };
 type Props = {
   plans: Plan[];
@@ -14,15 +15,16 @@ type Props = {
   demo: boolean;
   manualAction: (f: FormData) => void;
   stripeAction: (f: FormData) => void;
+  walletBalance?: number;
 };
 
 const fmt = (n: number) => `${n.toLocaleString("ar-LY")} د.ل`;
-const METHOD_ICON: Record<string, string> = { sadad: "📱", edfali: "📲", cards: "💳", manual: "🏦", stripe: "🌍" };
+const METHOD_ICON: Record<string, string> = { wallet: "👛", sadad: "📱", edfali: "📲", cards: "💳", manual: "🏦", stripe: "🌍" };
 
-export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction }: Props) {
+export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction, walletBalance = 0 }: Props) {
   const [plan, setPlan] = useState<Plan["id"]>((currentPlan as Plan["id"]) ?? "pro");
   const [months, setMonths] = useState(1);
-  const tabs = [...methods.map((m) => m.id), "manual", ...(stripeOn ? ["stripe"] : [])] as string[];
+  const tabs = [...(walletBalance > 0 ? ["wallet"] : []), ...methods.map((m) => m.id), "manual", ...(stripeOn ? ["stripe"] : [])] as string[];
   const [method, setMethod] = useState(tabs[0]);
   const [mobile, setMobile] = useState("");
   const [birthYear, setBirthYear] = useState("");
@@ -61,7 +63,7 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
         {/* الباقة */}
         <div className="card">
           <div className="mb-3 font-bold">1. اختر الباقة</div>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 sm:grid-cols-2">
             {plans.map((x) => (
               <button key={x.id} type="button" onClick={() => { setPlan(x.id); resetOtp(); }}
                 className={`rounded-xl border p-3 text-start ${plan === x.id ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100 dark:border-brand-500 dark:bg-brand-900/30 dark:ring-brand-900/40" : ""}`}
@@ -95,7 +97,7 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
         <div className="grid grid-cols-2 gap-2">
           {tabs.map((t) => {
             const m = methods.find((x) => x.id === t);
-            const label = m?.label ?? (t === "manual" ? "تحويل / إيداع" : "بطاقة دولية");
+            const label = m?.label ?? (t === "wallet" ? `المحفظة (${fmt(walletBalance)})` : t === "manual" ? "تحويل / إيداع" : "بطاقة دولية");
             return (
               <button key={t} type="button" onClick={() => { setMethod(t); resetOtp(); }}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium ${method === t ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100 dark:border-brand-500 dark:bg-brand-900/30 dark:ring-brand-900/40" : ""}`}
@@ -131,6 +133,15 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
             <button type="button" onClick={resetOtp} className="faint w-full text-xs hover:underline">تغيير الرقم</button>
           </div>
         )}
+        {method === "wallet" && (walletBalance >= total
+          ? <button type="button" disabled={pending} className="btn-primary w-full py-3" onClick={() => start(async () => {
+              setError(null);
+              const r = await paySubscriptionFromWallet({ plan, months });
+              if (r.error) return setError(r.error);
+              setDone(true);
+              setTimeout(() => (window.location.href = "/dashboard/billing?paid=1"), 1200);
+            })}>{pending ? "جارٍ الدفع…" : `ادفع ${fmt(total)} من المحفظة`}</button>
+          : <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">رصيدك لا يكفي لهذه المدة. <a className="font-bold underline" href="/dashboard/wallet">اشحن المحفظة</a></p>)}
         {method === "cards" && (
           <div className="space-y-3">
             <p className="faint text-xs">{methods.find((m) => m.id === "cards")?.desc}</p>

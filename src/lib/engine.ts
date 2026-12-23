@@ -1,11 +1,15 @@
 import { db } from "./db";
 import { logEvent } from "./events";
-import { classifyError, replyMaxLength, sendPrivateReply, sendPrivateTemplate, sendPublicReply, supportsPrivateReply } from "./platforms";
+import { accessTokenFor, classifyError, replyMaxLength, sendPrivateReply, sendPrivateTemplate, sendPublicReply, supportsPrivateReply } from "./platforms";
 import { toTemplateData } from "./messenger";
 import { aiAvailable, generateAiReply } from "./ai";
 import { hasActiveSubscription, limitsFor } from "./plans";
 import { aiRepliesUsed, repliesUsed } from "./usage";
 import { matchesKeywords, parseList, pick, renderTemplate } from "./text";
+import { checkHandoff, isPaused, MOD_REASON, moderationOn, moderationReason } from "./automation";
+import { hideComment } from "./meta";
+import { notify } from "./notify";
+import { businessContext } from "./store";
 
 export type IncomingComment = {
   platform: "facebook" | "instagram" | "tiktok";
@@ -32,6 +36,22 @@ export async function handleIncomingComment(c: IncomingComment) {
 
   // تجاهل تعليقات الصفحة نفسها (يمنع الحلقات اللانهائية)
   if (c.fromId && (c.fromId === page.externalId || c.fromId === page.fbPageId)) return { skipped: "own_comment" };
+
+  // حماية التعليقات: إخفاء السب وأرقام المنافسين والروابط على كل منشورات الصفحة
+  if (c.platform !== "tiktok" && moderationOn(page.user) && page.user.status === "active" && hasActiveSubscription(page.user)) {
+    const why = moderationReason(page.user, c.text);
+    if (why) {
+      const data = { userId: page.userId, pageId: page.id, commentId: c.commentId, commenterId: c.fromId ?? null, commenterName: c.fromName ?? null, commentText: c.text.slice(0, 2000), processedAt: new Date() };
+      try {
+        await hideComment({ platform: page.platform, accessToken: await accessTokenFor(page) }, c.commentId);
+        await db.replyLog.upsert({ where: { commentId: c.commentId }, update: {}, create: { ...data, status: "hidden", skipReason: `hidden_${why}` } });
+        return { hidden: why };
+      } catch (e) {
+        await logEvent("warn", "moderation", `تعذر إخفاء تعليق (${MOD_REASON[why]}) في ${page.name}: ${(e as Error).message}`, page.userId);
+      }
+    }
+  }
+
   // تجاهل الردود داخل سلسلة تعليق (نرد فقط على التعليقات الرئيسية)
   if (c.parentId && c.parentId !== c.postId) return { skipped: "nested_reply" };
 
@@ -57,6 +77,8 @@ export async function handleIncomingComment(c: IncomingComment) {
     await logEvent("warn", "engine", `تم الوصول للحد الشهري من الردود`, page.userId);
     return skip("quota_exceeded");
   }
+  if (await isPaused(c.platform, page.id, c.fromId)) return skip("handoff_paused");
+  if (await checkHandoff(page.user, c.platform, page.id, { id: c.fromId, name: c.fromName }, c.text)) return skip("handoff");
   if (!matchesKeywords(c.text, parseList(rule.keywords))) return skip("keyword_mismatch");
   if (rule.oncePerUser && c.fromId) {
     const prev = await db.replyLog.findFirst({ where: { ruleId: rule.id, commenterId: c.fromId, status: { in: ["done", "partial", "pending", "processing"] } } });
@@ -113,13 +135,16 @@ export async function processLog(id: string) {
     if (used < limitsFor(page.user).aiRepliesPerMonth) {
       try {
         const ai = await generateAiReply({
-          platform: page.platform, businessInfo: page.user.businessInfo ?? "", tone: page.user.aiTone,
+          platform: page.platform, businessInfo: await businessContext(page.user), tone: page.user.aiTone,
           postText: rule.postPreview, commenterName: log.commenterName, comment: log.commentText ?? "",
           wantPublic, wantDm, publicMax: replyMaxLength(page.platform),
         });
         if (!ai.shouldReply) {
           await db.replyLog.update({ where: { id }, data: { status: "skipped", skipReason: "ai_skipped", aiUsed: true, processedAt: new Date() } });
           return;
+        }
+        if (ai.needsHuman && page.user.handoffEnabled) {
+          await notify(page.userId, { kind: "handoff", title: `🙋 ${log.commenterName ?? "زبون"} يحتاج رداً منك`, body: `«${(log.commentText ?? "").slice(0, 140)}»`, href: "/dashboard/activity" });
         }
         aiPublic = ai.publicReply || null;
         aiDm = ai.dmMessage || null;

@@ -28,6 +28,43 @@ model User {
   createdAt          DateTime  @default(now())
   lastLoginAt        DateTime  @default(now())
 
+  // الإحالة والمحفظة
+  referralCode     String? @unique
+  referredById     String?
+  referralRewarded Boolean @default(false) // هل حصل من دعاه على مكافأته؟
+  walletBalance    Float   @default(0)
+  niche            String? // نوع النشاط (قوالب جاهزة)
+  alertPhone       String? // رقم صاحب المتجر لتنبيهات واتساب والملخص اليومي
+  dailySummary     Boolean @default(true)
+
+  // الأتمتة
+  orderCapture      Boolean @default(true) // صيد الطلبات من الرسائل
+  awayEnabled       Boolean @default(false)
+  awayMessage       String?
+  businessHours     String  @default("{}") // JSON: { "0": ["09:00","22:00"] | null, ... } (0 = الأحد) بتوقيت ليبيا
+  followUpEnabled   Boolean @default(false)
+  followUpHours     Int     @default(20)
+  followUpMessage   String?
+  handoffEnabled    Boolean @default(true)
+  handoffKeywords   String  @default("[]") // JSON: كلمات إضافية تحوّل المحادثة لموظف
+  handoffPauseHours Int     @default(24)
+
+  // حماية التعليقات
+  modHideInsults  Boolean @default(false)
+  modHidePhones   Boolean @default(false)
+  modHideLinks    Boolean @default(false)
+  modBlockedWords String  @default("[]") // JSON
+
+  referredBy    User?          @relation("Referrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referrals     User[]         @relation("Referrals")
+  products      Product[]
+  deliveryZones DeliveryZone[]
+  orders        Order[]
+  followUps     FollowUp[]
+  handoffs      Handoff[]
+  notifications Notification[]
+  walletTxs     WalletTx[]
+
   pages       Page[]
   rules       Rule[]
   logs        ReplyLog[]
@@ -56,6 +93,7 @@ model Page {
   active         Boolean   @default(true)
   health         String    @default("ok") // ok | error
   lastError      String?
+  clientLabel    String? // باقة الوكالة: اسم العميل الذي تتبع له الصفحة
   createdAt      DateTime  @default(now())
 
   user  User       @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -170,13 +208,13 @@ model TicketMessage {
 model Payment {
   id            String    @id @default(cuid())
   userId        String
-  kind          String    @default("subscription") // subscription | boost
+  kind          String    @default("subscription") // subscription | boost | wallet
   boostOrderId  String?
   plan          String // للتمويل: "boost"
   months        Int       @default(1)
   amount        Float
   currency      String    @default("LYD")
-  provider      String // sadad | edfali | cards | manual | stripe
+  provider      String // sadad | edfali | cards | manual | stripe | wallet
   status        String    @default("pending") // pending | paid | failed | canceled
   invoiceNo     String    @unique
   processId     String?
@@ -315,26 +353,33 @@ model BoostPackage {
 }
 
 model BoostOrder {
-  id            String    @id @default(cuid())
-  userId        String
-  pageId        String?
-  pageName      String
-  platform      String // facebook | instagram
-  postId        String
-  postText      String?
-  postImage     String?
-  postPermalink String?
-  packageId     String?
-  packageName   String
-  days          Int
-  amount        Float
-  notes         String? // ما يكتبه العميل: المدينة، الفئة، الهدف
-  status        String    @default("awaiting_payment") // awaiting_payment | paid | running | completed | rejected | canceled
-  adminNote     String? // ما يراه العميل من الإدارة
-  startedAt     DateTime?
-  endsAt        DateTime?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  id                String    @id @default(cuid())
+  userId            String
+  pageId            String?
+  pageName          String
+  platform          String // facebook | instagram
+  postId            String
+  postText          String?
+  postImage         String?
+  postPermalink     String?
+  packageId         String?
+  packageName       String
+  days              Int
+  amount            Float
+  notes             String? // ما يكتبه العميل: المدينة، الفئة، الهدف
+  status            String    @default("awaiting_payment") // awaiting_payment | paid | running | completed | rejected | canceled
+  adminNote         String? // ما يراه العميل من الإدارة
+  startedAt         DateTime?
+  endsAt            DateTime?
+  // تقرير النتائج بعد انتهاء الإعلان (يكتبه المدير من مدير الإعلانات)
+  resultReach       Int?
+  resultImpressions Int?
+  resultEngagements Int?
+  resultMessages    Int?
+  resultClicks      Int?
+  resultNote        String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
 
   user     User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   package  BoostPackage? @relation(fields: [packageId], references: [id], onDelete: SetNull)
@@ -342,4 +387,130 @@ model BoostOrder {
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+}
+
+// ---------- المتجر: الكتالوج والتوصيل والطلبات ----------
+model Product {
+  id          String   @id @default(cuid())
+  userId      String
+  name        String
+  price       Float
+  oldPrice    Float? // السعر قبل الخصم
+  description String?
+  options     String? // المقاسات / الألوان، مثال: S, M, L
+  imageUrl    String?
+  inStock     Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DeliveryZone {
+  id     String  @id @default(cuid())
+  userId String
+  city   String
+  price  Float
+  days   String? // مدة التوصيل، مثال: 1-2 يوم
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, city])
+}
+
+model Order {
+  id          String   @id @default(cuid())
+  userId      String
+  number      Int // رقم الطلب الظاهر للعميل
+  source      String // comment | messenger | instagram | whatsapp | manual
+  contactId   String?
+  contactName String?
+  phone       String?
+  city        String?
+  address     String?
+  items       String? // ما طلبه الزبون كما فهمناه
+  total       Float?
+  deliveryFee Float?
+  notes       String?
+  rawText     String? // الرسالة الأصلية التي استُخرج منها الطلب
+  status      String   @default("new") // new | confirmed | shipped | delivered | canceled
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
+}
+
+// متابعة زبون سأل ولم يكمل الشراء (داخل نافذة الـ 24 ساعة التي تسمح بها Meta)
+model FollowUp {
+  id          String    @id @default(cuid())
+  userId      String
+  kind        String    @default("followup") // followup | away (رسالة خارج الدوام) | order_ask (طلب بيانات الطلب)
+  channel     String // facebook | instagram | whatsapp
+  accountId   String // Page.id أو WhatsAppNumber.id
+  contactId   String
+  contactName String?
+  message     String
+  status      String    @default("pending") // pending | sent | canceled | failed
+  error       String?
+  runAt       DateTime
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, runAt])
+  @@index([channel, accountId, contactId])
+}
+
+// تحويل المحادثة لموظف: يتوقف الرد الآلي لهذا الزبون حتى ينتهي الإيقاف أو يُغلق التنبيه
+model Handoff {
+  id          String   @id @default(cuid())
+  userId      String
+  channel     String // facebook | instagram | tiktok | whatsapp
+  accountId   String
+  contactId   String
+  contactName String?
+  text        String?
+  reason      String // asked_human | angry | keyword
+  status      String   @default("open") // open | resolved
+  pausedUntil DateTime
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([channel, accountId, contactId, pausedUntil])
+  @@index([userId, status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String // order | handoff | boost | summary | referral | wallet
+  title     String
+  body      String?
+  href      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read, createdAt])
+}
+
+model WalletTx {
+  id        String   @id @default(cuid())
+  userId    String
+  amount    Float // موجب = شحن، سالب = خصم
+  kind      String // topup | boost | subscription | referral | admin | refund
+  note      String?
+  paymentId String?  @unique
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }

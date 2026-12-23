@@ -25,6 +25,7 @@ export default async function AiPage() {
         <Stat label="ردود ذكية هذا الشهر" value={used.toLocaleString("ar")} hint={`من أصل ${limit.toLocaleString("ar")}`} />
         <Stat label="منشورات تستخدم الرد الذكي" value={rules} hint="فعّله من إعدادات كل منشور" />
       </div>
+      <Alert tone="blue">📦 الرد الذكي يقرأ أيضاً <TextLink href="/dashboard/products">منتجاتك وأسعار التوصيل</TextLink>، فلا تحتاج كتابة كل الأسعار هنا. وتقدر تبدأ من <TextLink href="/dashboard/templates">قالب جاهز لنشاطك</TextLink>.</Alert>
       <AiTester tones={Object.entries(TONES).map(([id, t]) => ({ id, label: t.label }))} initialInfo={user.businessInfo ?? ""} initialTone={user.aiTone} saveAction={saveAiSettings} />
       <div className="card mt-4 text-sm">
         <div className="mb-2 font-bold">كيف يعمل؟</div>

@@ -6,6 +6,7 @@ import { aiAvailable, generateAiReply, TONES } from "@/lib/ai";
 import { startOfMonth } from "@/lib/engine";
 import { limitsFor } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
+import { businessContext } from "@/lib/store";
 
 export async function saveAiSettings(form: FormData) {
   const user = await requireUser();
@@ -36,7 +37,7 @@ export async function testAiReply(input: { businessInfo: string; tone: string; c
   tests.set(user.id, { day, n: n + 1 });
   try {
     const r = await generateAiReply({
-      platform: input.platform, businessInfo: input.businessInfo.slice(0, 8000), tone: input.tone, postText: null,
+      platform: input.platform, businessInfo: await businessContext({ id: user.id, businessInfo: input.businessInfo.slice(0, 8000) }), tone: input.tone, postText: null,
       commenterName: input.name.slice(0, 60) || null, comment: input.comment.slice(0, 500),
       wantPublic: true, wantDm: input.platform !== "tiktok", publicMax: input.platform === "tiktok" ? 150 : 2000,
     });

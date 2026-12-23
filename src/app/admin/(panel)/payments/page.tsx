@@ -43,7 +43,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td><Link href={`/admin/clients/${p.userId}`} className="font-bold hover:underline">{p.user.name}</Link><div className="faint text-xs">{fmtDate(p.createdAt)}</div></td>
-                  <td>{p.kind === "boost"
+                  <td>{p.kind === "wallet" ? <>👛 شحن محفظة</> : p.kind === "boost"
                     ? <>📣 تمويل منشور{p.boostOrderId && <div><Link href={`/admin/boosts?t=all#${p.boostOrderId}`} className="faint text-xs hover:underline">عرض الطلب</Link></div>}</>
                     : <>{PLANS[p.plan as PlanId]?.name}<div className="faint text-xs">{p.months} شهر</div></>}</td>
                   <td className="whitespace-nowrap font-bold tabular-nums">{p.currency === "LYD" ? formatLyd(p.amount) : `${p.amount} ${p.currency}`}</td>

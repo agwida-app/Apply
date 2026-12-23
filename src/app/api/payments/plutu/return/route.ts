@@ -23,6 +23,7 @@ export async function GET(req: NextRequest) {
   const p = await db.payment.findUnique({ where: { invoiceNo: cb.invoiceNo } });
   if (!p || p.provider !== "cards") return back("pay=error");
   if (p.kind === "boost" && p.boostOrderId) target = `/dashboard/boost/${p.boostOrderId}`;
+  if (p.kind === "wallet") target = "/dashboard/wallet";
 
   if (cb.approved) {
     if (Math.abs(cb.amount - p.amount) > 0.001) {
