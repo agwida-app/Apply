@@ -132,3 +132,18 @@ export async function rejectPayment(f: FormData) {
   await logEvent("warn", "admin", `رفض دفعة ${p.invoiceNo}`, p.userId);
   done(p.userId);
 }
+
+/** تعديل رصيد محفظة عميل يدوياً (هدية، تعويض، أو تصحيح) */
+export async function adjustWallet(f: FormData) {
+  await requireAdmin();
+  const { credit, debit } = await import("@/lib/wallet");
+  const userId = str(f, "userId");
+  const amount = Math.round(Number(str(f, "amount")) * 100) / 100;
+  const note = str(f, "note") || "تعديل من الإدارة";
+  if (!userId || !amount || Math.abs(amount) > 10000) return;
+  if (amount > 0) await credit(userId, amount, "admin", note);
+  else if (!(await debit(userId, -amount, "admin", note))) return;
+  await logEvent("info", "admin", `تعديل المحفظة ${amount > 0 ? "+" : ""}${amount} د.ل: ${note}`, userId);
+  revalidatePath("/admin/wallets");
+  done(userId);
+}

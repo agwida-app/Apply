@@ -103,18 +103,20 @@ export function TextLink({ href, children }: { href: string; children: React.Rea
 }
 
 /** مخطط أعمدة لسلسلة واحدة (عدد الردود يومياً) مع تلميح عند المرور */
-export function DailyBars({ data }: { data: { day: string; count: number }[] }) {
+export function DailyBars({ data, label = "الردود", color = "bg-brand-500 group-hover:bg-brand-700 dark:bg-brand-400 dark:group-hover:bg-brand-200", fmt = (n: number) => String(n) }: {
+  data: { day: string; count: number }[]; label?: string; color?: string; fmt?: (n: number) => string;
+}) {
   const max = Math.max(1, ...data.map((d) => d.count));
   const total = data.reduce((s, d) => s + d.count, 0);
   return (
     <div>
-      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`الردود خلال ${data.length} يوماً: ${total}`}>
+      <div className="flex h-40 items-end gap-[2px]" role="img" aria-label={`${label} خلال ${data.length} يوماً: ${fmt(total)}`}>
         {data.map((d) => (
           <div key={d.day} className="group relative flex h-full flex-1 items-end">
-            <div className="w-full rounded-t bg-brand-500 transition group-hover:bg-brand-700 dark:bg-brand-400 dark:group-hover:bg-brand-200"
+            <div className={`w-full rounded-t transition ${color}`}
               style={{ height: `${(d.count / max) * 100}%`, minHeight: d.count ? 4 : 1, opacity: d.count ? 1 : 0.25 }} />
             <div className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-lg bg-slate-900 px-2 py-1 text-xs text-white group-hover:block">
-              {d.day}: <b>{d.count}</b>
+              {d.day}: <b>{fmt(d.count)}</b>
             </div>
           </div>
         ))}

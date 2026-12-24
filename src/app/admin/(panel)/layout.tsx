@@ -6,19 +6,24 @@ import { legal } from "@/lib/legal";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
-  const [tickets, errors, pendingPayments, boostsToRun] = await Promise.all([
+  const [tickets, errors, pendingPayments, boostsToRun, newOrders] = await Promise.all([
     db.ticket.count({ where: { unreadByAdmin: true, status: { not: "closed" } } }),
     db.systemEvent.count({ where: { resolved: false, level: { in: ["error", "warn"] } } }),
     db.payment.count({ where: { provider: "manual", status: "pending" } }),
     db.boostOrder.count({ where: { status: "paid" } }),
+    db.order.count({ where: { status: "new", createdAt: { gte: new Date(Date.now() - 86400e3) } } }),
   ]);
   return (
     <Shell brand={`${legal().appEn} · الإدارة`}
       nav={[
-        { href: "/admin", label: "نظرة عامة", icon: "📊" },
-        { href: "/admin/clients", label: "العملاء", icon: "👥" },
+        { href: "/admin", label: "غرفة التحكم", icon: "🛰" },
+        { href: "/admin/activity", label: "البث المباشر", icon: "📡" },
+        { href: "/admin/clients", label: "العملاء", icon: "👥", section: "العملاء والأموال" },
         { href: "/admin/payments", label: "المدفوعات", icon: "💰", badge: pendingPayments },
+        { href: "/admin/wallets", label: "المحافظ", icon: "👛" },
         { href: "/admin/boosts", label: "تمويل المنشورات", icon: "📣", badge: boostsToRun },
+        { href: "/admin/orders", label: "طلبات المتاجر", icon: "🛒", badge: newOrders },
+        { href: "/admin/system", label: "صحة النظام", icon: "🩺", section: "التشغيل" },
         { href: "/admin/events", label: "المشاكل والتنبيهات", icon: "🚨", badge: errors },
         { href: "/admin/tickets", label: "رسائل الدعم", icon: "✉️", badge: tickets },
       ]}
