@@ -26,6 +26,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         { href: "/admin/system", label: "صحة النظام", icon: "🩺", section: "التشغيل" },
         { href: "/admin/events", label: "المشاكل والتنبيهات", icon: "🚨", badge: errors },
         { href: "/admin/tickets", label: "رسائل الدعم", icon: "✉️", badge: tickets },
+        { href: "/admin/alerts", label: "تنبيهات واتساب", icon: "🔔" },
       ]}
       user={<form action={adminLogout} className="flex items-center justify-between text-sm"><span className="font-bold">👑 المدير</span><button className="faint text-xs hover:underline">خروج</button></form>}>
       {children}

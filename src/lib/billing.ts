@@ -25,6 +25,12 @@ export async function activatePlan(userId: string, plan: PlanId, months: number)
 
 /** تعليم الدفعة كمدفوعة وتفعيل الاشتراك. آمنة عند استدعائها أكثر من مرة لنفس الدفعة */
 export async function markPaymentPaid(paymentId: string, transactionId?: string | null) {
+  const ok = await applyPaidPayment(paymentId, transactionId);
+  if (ok) await import("./admin-alert").then((m) => m.alertPayment(paymentId)).catch(() => {});
+  return ok;
+}
+
+async function applyPaidPayment(paymentId: string, transactionId?: string | null) {
   const claimed = await db.payment.updateMany({
     where: { id: paymentId, status: { in: ["pending", "failed"] } },
     data: { status: "paid", paidAt: new Date(), transactionId: transactionId ?? undefined, error: null },

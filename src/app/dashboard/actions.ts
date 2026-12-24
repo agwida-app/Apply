@@ -1,4 +1,5 @@
 "use server";
+import { adminAlert, alertManualPayment } from "@/lib/admin-alert";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -195,6 +196,7 @@ export async function createTicket(form: FormData) {
   const body = String(form.get("body") ?? "").trim().slice(0, 5000);
   if (!subject || !body) return;
   const t = await db.ticket.create({ data: { userId: user.id, subject, messages: { create: { fromAdmin: false, body } } } });
+  await adminAlert("ticket", `✉️ رسالة دعم من ${user.name}\n${subject}: ${body.slice(0, 300)}`, { href: `/admin/tickets/${t.id}` });
   redirect(`/dashboard/support/${t.id}`);
 }
 
@@ -204,6 +206,7 @@ export async function replyTicket(form: FormData) {
   const body = String(form.get("body") ?? "").trim().slice(0, 5000);
   if (!t || !body) return;
   await db.ticket.update({ where: { id: t.id }, data: { status: "open", unreadByAdmin: true, messages: { create: { fromAdmin: false, body } } } });
+  await adminAlert("ticket", `✉️ رد جديد من ${user.name} على «${t.subject}»\n${body.slice(0, 300)}`, { href: `/admin/tickets/${t.id}`, key: `t:${t.id}` });
   revalidatePath(`/dashboard/support/${t.id}`);
 }
 
@@ -243,7 +246,8 @@ export async function requestManualPayment(form: FormData) {
   if (!PLANS[plan] || !DURATIONS.some((d) => d.months === months)) return;
   const ref = String(form.get("ref") ?? "").trim().slice(0, 200);
   const amount = priceLydFor(plan, months);
-  await db.payment.create({ data: { userId: user.id, plan, months, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+  const mp = await db.payment.create({ data: { userId: user.id, plan, months, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+  await alertManualPayment(mp.id);
   // لا نُلغي تجربة/اشتراك نشط: الطلب يظهر في الإدارة لتأكيده
   if (!hasActiveSubscription(user)) await db.user.update({ where: { id: user.id }, data: { subscriptionStatus: "pending", plan } });
   await logEvent("warn", "billing", `طلب تفعيل باقة ${PLANS[plan].name} (${months} شهر - ${amount} د.ل) بتحويل يدوي. المرجع: ${ref || "—"}`, user.id);

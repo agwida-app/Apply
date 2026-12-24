@@ -514,3 +514,29 @@ model WalletTx {
 
   @@index([userId, createdAt])
 }
+
+/// إعدادات تنبيهات المدير على واتساب (صف واحد id = "main")
+model AdminConfig {
+  id             String    @id @default("main")
+  alertPhone     String? // رقم المدير الذي تصله التنبيهات
+  senderNumberId String? // WhatsAppNumber.id المستخدم للإرسال (رقم الشركة المربوط في التطبيق)
+  templateName   String? // قالب واتساب معتمد للإرسال خارج نافذة 24 ساعة
+  templateLang   String    @default("ar")
+  alerts         String    @default("{}") // JSON: { payment: true, ... }
+  quietFrom      Int? // ساعات الهدوء بتوقيت ليبيا (لا يُرسل إلا العاجل)
+  quietTo        Int?
+  updatedAt      DateTime  @updatedAt
+}
+
+model AdminAlert {
+  id        String   @id @default(cuid())
+  kind      String
+  text      String
+  key       String? // لمنع تكرار نفس التنبيه خلال ساعة
+  status    String // sent | failed | skipped
+  error     String?
+  createdAt DateTime @default(now())
+
+  @@index([kind, key, createdAt])
+  @@index([createdAt])
+}

@@ -147,3 +147,31 @@ export async function adjustWallet(f: FormData) {
   revalidatePath("/admin/wallets");
   done(userId);
 }
+
+/** إعدادات تنبيهات واتساب للمدير */
+export async function saveAdminAlerts(f: FormData) {
+  await requireAdmin();
+  const { ALERT_KINDS } = await import("@/lib/admin-alert");
+  const alerts = Object.fromEntries(Object.keys(ALERT_KINDS).map((k) => [k, f.get(`a_${k}`) === "on"]));
+  const hour = (k: string) => { const v = str(f, k); return v === "" ? null : Math.max(0, Math.min(23, Number(v) | 0)); };
+  const data = {
+    alertPhone: str(f, "alertPhone").replace(/[^\d+]/g, "") || null,
+    senderNumberId: str(f, "senderNumberId") || null,
+    templateName: str(f, "templateName").replace(/[^a-z0-9_]/gi, "").toLowerCase() || null,
+    templateLang: str(f, "templateLang").replace(/[^a-zA-Z_]/g, "") || "ar",
+    alerts: JSON.stringify(alerts),
+    quietFrom: hour("quietFrom"),
+    quietTo: hour("quietTo"),
+  };
+  await db.adminConfig.upsert({ where: { id: "main" }, update: data, create: { id: "main", ...data } });
+  revalidatePath("/admin/alerts");
+  redirect("/admin/alerts?saved=1");
+}
+
+export async function testAdminAlert() {
+  await requireAdmin();
+  const { adminAlert } = await import("@/lib/admin-alert");
+  const ok = await adminAlert("payment", "✅ رسالة تجريبية من One Click\nتنبيهات المدير تعمل.", { force: true });
+  revalidatePath("/admin/alerts");
+  redirect(`/admin/alerts?test=${ok ? "ok" : "fail"}`);
+}

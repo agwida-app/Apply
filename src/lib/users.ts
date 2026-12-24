@@ -24,5 +24,6 @@ export async function upsertUserFromFacebook(me: { id: string; name: string; ema
     },
   });
   await logEvent("info", "auth", `عميل جديد: ${me.name}`, user.id);
+  if (!isDemo) await import("./admin-alert").then((m) => m.adminAlert("signup", `🆕 عميل جديد: ${me.name}${referrer ? " (عبر إحالة 🎁)" : ""}`, { href: `/admin/clients/${user.id}` })).catch(() => {});
   return user;
 }

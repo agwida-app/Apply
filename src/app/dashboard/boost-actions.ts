@@ -1,4 +1,5 @@
 "use server";
+import { alertManualPayment } from "@/lib/admin-alert";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -93,7 +94,8 @@ export async function requestBoostManualPayment(f: FormData) {
   const already = await db.payment.findFirst({ where: { boostOrderId: order!.id, provider: "manual", status: "pending" } });
   if (!already) {
     const ref = str(f, "ref").slice(0, 200);
-    await db.payment.create({ data: { userId: user.id, kind: "boost", boostOrderId: order!.id, plan: "boost", months: 0, amount: order!.amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+    const mp = await db.payment.create({ data: { userId: user.id, kind: "boost", boostOrderId: order!.id, plan: "boost", months: 0, amount: order!.amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+    await alertManualPayment(mp.id);
     await logEvent("warn", "billing", `طلب تمويل منشور (${order!.packageName} - ${order!.amount} د.ل) بتحويل يدوي. المرجع: ${ref || "—"}`, user.id);
   }
   redirect(`/dashboard/boost/${order!.id}?requested=1`);

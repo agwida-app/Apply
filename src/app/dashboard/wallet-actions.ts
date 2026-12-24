@@ -1,4 +1,5 @@
 "use server";
+import { alertManualPayment } from "@/lib/admin-alert";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -47,7 +48,8 @@ export async function requestWalletManual(f: FormData) {
   const ref = String(f.get("ref") ?? "").trim().slice(0, 200);
   const pending = await db.payment.count({ where: { userId: user.id, kind: "wallet", provider: "manual", status: "pending" } });
   if (pending < 3) {
-    await db.payment.create({ data: { userId: user.id, kind: "wallet", plan: "wallet", months: 0, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+    const mp = await db.payment.create({ data: { userId: user.id, kind: "wallet", plan: "wallet", months: 0, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+    await alertManualPayment(mp.id);
     await logEvent("warn", "billing", `طلب شحن محفظة ${amount} د.ل بتحويل يدوي. المرجع: ${ref || "—"}`, user.id);
   }
   redirect("/dashboard/wallet?requested=1");

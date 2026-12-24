@@ -77,6 +77,17 @@ export async function sendWaMessage(token: string, phoneNumberId: string, to: st
   return { id: r.messages?.[0]?.id ?? null };
 }
 
+/** رسالة قالب معتمد (تصل حتى خارج نافذة 24 ساعة) */
+export async function sendWaTemplate(token: string, phoneNumberId: string, to: string, name: string, lang: string, params: string[]) {
+  if (isDemo(token)) return { id: "demo_" + Date.now() };
+  const body = {
+    messaging_product: "whatsapp", to, type: "template",
+    template: { name, language: { code: lang }, ...(params.length ? { components: [{ type: "body", parameters: params.map((text) => ({ type: "text", text })) }] } : {}) },
+  };
+  const r = await graph<{ messages?: { id: string }[] }>(`/${phoneNumberId}/messages`, token, { method: "POST", body });
+  return { id: r.messages?.[0]?.id ?? null };
+}
+
 /** علامة «تمت القراءة» (العلامتان الزرقاوان) على رسالة الزبون */
 export async function markRead(token: string, phoneNumberId: string, messageId: string) {
   if (isDemo(token)) return;

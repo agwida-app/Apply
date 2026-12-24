@@ -25,7 +25,7 @@ body { -webkit-font-smoothing: antialiased; line-height: 1.7; }
   .btn-primary { @apply btn bg-brand-600 text-white hover:bg-brand-700 dark:bg-brand-500 dark:hover:bg-brand-600; }
   .btn-ghost { @apply btn border hover:bg-[var(--surface-2)]; border-color: var(--border); background: var(--surface); }
   .btn-danger { @apply btn bg-red-500 text-white hover:bg-red-600; }
-  .input { @apply w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:focus:ring-brand-900/50; background: var(--surface); border-color: var(--border); color: var(--ink); }
+  .input { @apply w-full min-w-0 max-w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-100 dark:focus:ring-brand-900/50; background: var(--surface); border-color: var(--border); color: var(--ink); }
   .input::placeholder { color: var(--ink-3); }
   .label { @apply mb-1.5 block text-sm font-semibold; }
   .badge { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }

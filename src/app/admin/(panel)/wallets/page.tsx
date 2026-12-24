@@ -27,7 +27,7 @@ export default async function Wallets() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <form action={adjustWallet} className="card space-y-3">
+        <form action={adjustWallet} className="card min-w-0 space-y-3">
           <div className="font-bold">➕ إضافة أو خصم رصيد</div>
           <select name="userId" className="input" required defaultValue="">
             <option value="" disabled>اختر العميل…</option>
