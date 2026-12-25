@@ -44,6 +44,17 @@ export async function alertSender(cfg?: { senderNumberId: string | null }) {
 /** معامل القالب لا يقبل أسطراً جديدة ولا أكثر من 4 مسافات متتالية */
 const templateParam = (s: string) => s.replace(/\s*\n+\s*/g, " · ").replace(/\s{4,}/g, "   ").slice(0, 1000);
 
+/** رسالة من رقم واتساب الشركة إلى أي رقم (تذكيرات العملاء والعروض) */
+export async function sendCompanyWhatsApp(phone: string, text: string) {
+  const cfg = await getAdminConfig();
+  const to = normPhone(phone);
+  if (to.length < 9) throw new Error("رقم غير صالح");
+  const s = await alertSender(cfg);
+  if (!s) throw new Error("لا يوجد رقم واتساب للشركة");
+  if (cfg.templateName) await sendWaTemplate(s.token, s.phoneNumberId, to, cfg.templateName, cfg.templateLang || "ar", [templateParam(text)]);
+  else await sendWaMessage(s.token, s.phoneNumberId, to, { text: text.slice(0, 4000) });
+}
+
 async function deliver(text: string, cfg: Awaited<ReturnType<typeof getAdminConfig>>) {
   const to = cfg.alertPhone ? normPhone(cfg.alertPhone) : "";
   if (!to) throw new Error("لم يُحدد رقم المدير");

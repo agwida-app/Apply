@@ -1,6 +1,6 @@
 "use client";
-import { useMemo, useState, useTransition } from "react";
-import { confirmLocalPayment, startLocalPayment } from "@/app/dashboard/payments";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import { confirmLocalPayment, previewCoupon, startLocalPayment } from "@/app/dashboard/payments";
 import { paySubscriptionFromWallet } from "@/app/dashboard/wallet-actions";
 
 type Plan = { id: "starter" | "pro" | "business" | "agency"; name: string; priceLyd: number; price: number; features: string[] };
@@ -16,12 +16,13 @@ type Props = {
   manualAction: (f: FormData) => void;
   stripeAction: (f: FormData) => void;
   walletBalance?: number;
+  initialCoupon?: string;
 };
 
 const fmt = (n: number) => `${n.toLocaleString("ar-LY")} د.ل`;
 const METHOD_ICON: Record<string, string> = { wallet: "👛", sadad: "📱", edfali: "📲", cards: "💳", manual: "🏦", stripe: "🌍" };
 
-export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction, walletBalance = 0 }: Props) {
+export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction, walletBalance = 0, initialCoupon = "" }: Props) {
   const [plan, setPlan] = useState<Plan["id"]>((currentPlan as Plan["id"]) ?? "pro");
   const [months, setMonths] = useState(1);
   const tabs = [...(walletBalance > 0 ? ["wallet"] : []), ...methods.map((m) => m.id), "manual", ...(stripeOn ? ["stripe"] : [])] as string[];
@@ -39,10 +40,25 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
   const total = useMemo(() => Math.round(p.priceLyd * months * (1 - d.discount)), [p, months, d]);
   const full = p.priceLyd * months;
   const resetOtp = () => { setOtp(null); setCode(""); setError(null); };
+  const [coupon, setCoupon] = useState(initialCoupon);
+  const [applied, setApplied] = useState<{ code: string; percent: number; discount: number; amount: number } | null>(null);
+  const [couponErr, setCouponErr] = useState<string | null>(null);
+  const [checking, startCheck] = useTransition();
+  const applyCoupon = (c = coupon) => startCheck(async () => {
+    setCouponErr(null);
+    if (!c.trim()) { setApplied(null); return; }
+    const r = await previewCoupon({ plan, months, coupon: c });
+    if ("error" in r && r.error) { setApplied(null); setCouponErr(r.error); return; }
+    setApplied(r as { code: string; percent: number; discount: number; amount: number });
+  });
+  // أعد حساب الخصم عند تغيير الباقة أو المدة
+  useEffect(() => { if (coupon.trim()) applyCoupon(); }, [plan, months]); // eslint-disable-line react-hooks/exhaustive-deps
+  const payable = applied ? applied.amount : total;
+  const sentCoupon = applied?.code ?? undefined;
 
   const pay = () => start(async () => {
     setError(null);
-    const r = await startLocalPayment({ method: method as Method["id"], plan, months, mobile, birthYear: Number(birthYear) });
+    const r = await startLocalPayment({ method: method as Method["id"], plan, months, mobile, birthYear: Number(birthYear), coupon: sentCoupon });
     if (r.error) return setError(r.error);
     if (r.redirect) { window.location.href = r.redirect; return; }
     setOtp({ paymentId: r.paymentId!, length: r.otpLength ?? 6 });
@@ -110,8 +126,20 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
 
         <div className="my-4 rounded-xl p-3" style={{ background: "var(--surface-2)" }}>
           <div className="flex justify-between text-sm"><span className="muted">{p.name} × {months} {months === 1 ? "شهر" : "أشهر"}</span>{d.discount > 0 && <s className="faint">{fmt(full)}</s>}</div>
-          <div className="mt-1 flex items-baseline justify-between"><span className="font-bold">الإجمالي</span><span className="text-2xl font-bold">{method === "stripe" ? `$${p.price * months}` : fmt(total)}</span></div>
+          {applied && method !== "stripe" && <div className="mt-1 flex justify-between text-sm text-emerald-700 dark:text-emerald-400"><span>كوبون {applied.code} (−{applied.percent}%)</span><span>−{fmt(applied.discount)}</span></div>}
+          <div className="mt-1 flex items-baseline justify-between"><span className="font-bold">الإجمالي</span><span className="text-2xl font-bold">{method === "stripe" ? `$${p.price * months}` : fmt(payable)}</span></div>
         </div>
+
+        {method !== "stripe" && (
+          <div className="mb-4">
+            <div className="flex gap-2">
+              <input className="input font-bold uppercase tracking-widest" dir="ltr" placeholder="كود خصم" value={coupon} onChange={(e) => { setCoupon(e.target.value); if (applied) setApplied(null); }} />
+              <button type="button" className="btn-ghost shrink-0" disabled={checking || !coupon.trim()} onClick={() => applyCoupon()}>{checking ? "…" : "تطبيق"}</button>
+            </div>
+            {applied && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">✓ تم تطبيق خصم {applied.percent}%</p>}
+            {couponErr && <p className="mt-1 text-xs text-red-600">{couponErr}</p>}
+          </div>
+        )}
 
         {demo && methods.length > 0 && !["manual", "stripe"].includes(method) && (
           <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">🧪 وضع تجريبي: رمز التحقق {method === "sadad" ? "123456" : "1234"}</p>
@@ -129,28 +157,28 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
           <div className="space-y-3">
             <p className="text-sm">أرسلنا رمز تحقق من {otp.length} أرقام إلى <b dir="ltr">{mobile}</b></p>
             <input className="input text-center text-2xl tracking-[0.5em]" dir="ltr" inputMode="numeric" autoFocus maxLength={otp.length} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} />
-            <button type="button" onClick={confirm} disabled={pending || code.length !== otp.length} className="btn-primary w-full py-3">{pending ? "جارٍ التأكيد…" : `ادفع ${fmt(total)}`}</button>
+            <button type="button" onClick={confirm} disabled={pending || code.length !== otp.length} className="btn-primary w-full py-3">{pending ? "جارٍ التأكيد…" : `ادفع ${fmt(payable)}`}</button>
             <button type="button" onClick={resetOtp} className="faint w-full text-xs hover:underline">تغيير الرقم</button>
           </div>
         )}
-        {method === "wallet" && (walletBalance >= total
+        {method === "wallet" && (walletBalance >= payable
           ? <button type="button" disabled={pending} className="btn-primary w-full py-3" onClick={() => start(async () => {
               setError(null);
-              const r = await paySubscriptionFromWallet({ plan, months });
+              const r = await paySubscriptionFromWallet({ plan, months, coupon: sentCoupon });
               if (r.error) return setError(r.error);
               setDone(true);
               setTimeout(() => (window.location.href = "/dashboard/billing?paid=1"), 1200);
-            })}>{pending ? "جارٍ الدفع…" : `ادفع ${fmt(total)} من المحفظة`}</button>
+            })}>{pending ? "جارٍ الدفع…" : `ادفع ${fmt(payable)} من المحفظة`}</button>
           : <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">رصيدك لا يكفي لهذه المدة. <a className="font-bold underline" href="/dashboard/wallet">اشحن المحفظة</a></p>)}
         {method === "cards" && (
           <div className="space-y-3">
             <p className="faint text-xs">{methods.find((m) => m.id === "cards")?.desc}</p>
-            <button type="button" onClick={pay} disabled={pending} className="btn-primary w-full py-3">{pending ? "جارٍ التحويل…" : `ادفع ${fmt(total)} بالبطاقة`}</button>
+            <button type="button" onClick={pay} disabled={pending} className="btn-primary w-full py-3">{pending ? "جارٍ التحويل…" : `ادفع ${fmt(payable)} بالبطاقة`}</button>
           </div>
         )}
         {method === "manual" && (
           <form action={manualAction} className="space-y-3 text-sm">
-            <input type="hidden" name="plan" value={plan} /><input type="hidden" name="months" value={months} />
+            <input type="hidden" name="plan" value={plan} /><input type="hidden" name="months" value={months} /><input type="hidden" name="coupon" value={sentCoupon ?? ""} />
             <p className="faint text-xs">حوّل المبلغ ثم أرسل رقم العملية، وسيتم تفعيل اشتراكك بعد التحقق.</p>
             {bankInfo && <div className="whitespace-pre-wrap rounded-xl border p-3" style={{ borderColor: "var(--border)" }}>{bankInfo}</div>}
             <input name="ref" className="input" placeholder="رقم العملية / اسم المحوِّل" required />

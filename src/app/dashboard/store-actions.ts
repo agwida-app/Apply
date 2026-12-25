@@ -147,3 +147,9 @@ export async function setClientLabel(f: FormData) {
   await db.page.updateMany({ where: { id: str(f, "id", 40), userId: user.id }, data: { clientLabel: str(f, "clientLabel", 60) || null } });
   revalidatePath("/dashboard/accounts");
 }
+
+export async function dismissNotification(f: FormData) {
+  const user = await requireUser();
+  await db.notification.updateMany({ where: { id: String(f.get("id")), userId: user.id }, data: { read: true } });
+  revalidatePath("/dashboard");
+}

@@ -100,14 +100,6 @@ export async function retryLog(f: FormData) {
 }
 
 /** الدخول كعميل لمساعدته (يُسجّل في الأحداث) */
-export async function impersonate(f: FormData) {
-  await requireAdmin();
-  const userId = str(f, "userId");
-  await logEvent("info", "admin", "دخول الإدارة إلى حساب العميل للدعم", userId);
-  await setSession({ role: "client", userId });
-  redirect("/dashboard");
-}
-
 export async function adminLogout() {
   await clearSession();
   redirect("/admin/login");
@@ -174,4 +166,15 @@ export async function testAdminAlert() {
   const ok = await adminAlert("payment", "✅ رسالة تجريبية من One Click\nتنبيهات المدير تعمل.", { force: true });
   revalidatePath("/admin/alerts");
   redirect(`/admin/alerts?test=${ok ? "ok" : "fail"}`);
+}
+
+/** الدخول كعميل لمساعدته: جلسة عميل مع علامة imp، ويعود المدير بزر في الشريط */
+export async function impersonate(f: FormData) {
+  await requireAdmin();
+  const userId = str(f, "userId");
+  const u = await db.user.findUnique({ where: { id: userId }, select: { id: true, name: true } });
+  if (!u) return;
+  await logEvent("info", "admin", `دخول المدير إلى حساب ${u.name}`, u.id);
+  await setSession({ role: "client", userId: u.id, imp: true });
+  redirect("/dashboard");
 }

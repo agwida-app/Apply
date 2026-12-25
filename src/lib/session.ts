@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "./db";
 
 const COOKIE = "radd_session";
-type Session = { role: "client"; userId: string } | { role: "admin" };
+type Session = { role: "client"; userId: string; imp?: boolean } | { role: "admin" };
 
 function secret() {
   const s = process.env.SESSION_SECRET;

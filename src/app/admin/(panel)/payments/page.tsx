@@ -48,7 +48,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
                     : <>{PLANS[p.plan as PlanId]?.name}<div className="faint text-xs">{p.months} شهر</div></>}</td>
                   <td className="whitespace-nowrap font-bold tabular-nums">{p.currency === "LYD" ? formatLyd(p.amount) : `${p.amount} ${p.currency}`}</td>
                   <td>{PROVIDER_LABEL[p.provider] ?? p.provider}{p.mobile && <div className="faint text-xs" dir="ltr">{p.mobile}</div>}</td>
-                  <td className="text-xs" dir="ltr">{p.reference ?? p.transactionId ?? "—"}<div className="faint">{p.invoiceNo}</div></td>
+                  <td className="text-xs" dir="ltr">{p.reference ?? p.transactionId ?? "—"}{p.status === "paid" ? <a href={`/invoice/${p.id}`} className="block text-brand-600 hover:underline">🧾 {p.invoiceNo}</a> : <div className="faint">{p.invoiceNo}</div>}</td>
                   <td><Badge tone={STATUS[p.status]?.tone}>{STATUS[p.status]?.label}</Badge>{p.error && <div className="mt-1 max-w-[12rem] text-xs text-red-600">{p.error}</div>}</td>
                   <td>
                     {p.status !== "paid" && (p.provider === "manual" || p.provider === "cards") && (

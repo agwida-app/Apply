@@ -1,3 +1,4 @@
+import { syncSettings } from "./settings";
 /**
  * محرك الرد التلقائي في واتساب:
  * 1) زر ضغطه الزبون ← الرد المرتبط بالزر
@@ -60,6 +61,7 @@ export async function handleWaMessage(m: WaIncoming) {
 
   if (number.user.status !== "active") return finish({ status: "skipped", skipReason: "account_suspended" });
   if (!hasActiveSubscription(number.user)) return finish({ status: "skipped", skipReason: "subscription_inactive" });
+  await syncSettings();
   if ((await repliesUsed(number.userId)) >= limitsFor(number.user).repliesPerMonth) {
     await logEvent("warn", "whatsapp", "تم الوصول للحد الشهري من الردود", number.userId);
     return finish({ status: "skipped", skipReason: "quota_exceeded" });
@@ -80,6 +82,7 @@ export async function handleWaMessage(m: WaIncoming) {
 
   let text = renderTemplate(rule.replyText, { name: m.name });
   let aiUsed = false;
+  await syncSettings();
   if (rule.aiMode && aiAvailable() && m.text.trim() && (await aiRepliesUsed(number.userId)) < limitsFor(number.user).aiRepliesPerMonth) {
     try {
       const ai = await generateAiChatReply({ businessInfo: await businessContext(number.user), tone: number.user.aiTone, contactName: m.name, message: m.text });

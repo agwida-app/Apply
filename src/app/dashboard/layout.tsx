@@ -2,7 +2,8 @@ import { Shell } from "@/components/Shell";
 import { Avatar, Badge } from "@/components/ui";
 import { db } from "@/lib/db";
 import { SUB_STATUS_LABEL, hasActiveSubscription } from "@/lib/plans";
-import { requireUser } from "@/lib/session";
+import { getSession, requireUser } from "@/lib/session";
+import { stopImpersonation } from "./imp-actions";
 import { legal } from "@/lib/legal";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -15,7 +16,16 @@ export default async function DashboardLayout({ children }: { children: React.Re
     db.order.count({ where: { userId: user.id, status: "new" } }),
   ]);
   const active = hasActiveSubscription(user);
+  const sess = await getSession();
+  const imp = sess?.role === "client" && sess.imp;
   return (
+    <>
+    {imp && (
+      <form action={stopImpersonation} className="sticky top-0 z-50 flex items-center justify-between gap-2 bg-amber-400 px-4 py-2 text-sm font-bold text-amber-950">
+        <span>👁 أنت داخل حساب «{user.name}» كمدير</span>
+        <button className="rounded-lg bg-amber-950/10 px-3 py-1 text-xs hover:bg-amber-950/20">عودة للإدارة ←</button>
+      </form>
+    )}
     <Shell
       brand={legal().appEn}
       nav={[
@@ -26,6 +36,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
         { href: "/dashboard/whatsapp", label: "واتساب", icon: "🟢", badge: waBroken },
         { href: "/dashboard/messages", label: "الرسائل التفاعلية", icon: "🛍" },
         { href: "/dashboard/ai", label: "الرد الذكي", icon: "🤖" },
+        { href: "/dashboard/posts", label: "كاتب المنشورات", icon: "✍️" },
         { href: "/dashboard/automation", label: "الأتمتة", icon: "⚡" },
         { href: "/dashboard/protection", label: "حماية التعليقات", icon: "🛡" },
         { href: "/dashboard/products", label: "المنتجات والتوصيل", icon: "📦", section: "المتجر" },
@@ -51,5 +62,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
     >
       {children}
     </Shell>
+    </>
   );
 }

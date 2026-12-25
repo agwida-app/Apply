@@ -1,4 +1,6 @@
 "use server";
+import { quote } from "@/lib/promo";
+import { syncSettings } from "@/lib/settings";
 import { alertManualPayment } from "@/lib/admin-alert";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -17,6 +19,7 @@ const validAmount = (a: number) => Number.isInteger(a) && a >= WALLET_MIN && a <
 export async function startWalletTopup(input: { amount: number; method: LocalMethod; mobile?: string; birthYear?: number }):
   Promise<{ error?: string; paymentId?: string; otpLength?: number; redirect?: string }> {
   const user = await requireUser();
+  await syncSettings();
   const amount = Math.round(Number(input.amount));
   if (!validAmount(amount)) return { error: `المبلغ بين ${WALLET_MIN} و ${WALLET_MAX} د.ل` };
   const { method } = input;
@@ -43,6 +46,7 @@ export async function startWalletTopup(input: { amount: number; method: LocalMet
 
 export async function requestWalletManual(f: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const amount = Math.round(Number(f.get("amount")));
   if (!validAmount(amount)) redirect("/dashboard/wallet?error=amount");
   const ref = String(f.get("ref") ?? "").trim().slice(0, 200);
@@ -56,7 +60,7 @@ export async function requestWalletManual(f: FormData) {
 }
 
 /** دفع داخلي من الرصيد: يُخصم أولاً ثم تُسجّل دفعة «المحفظة» وتُعالج كأي دفعة ناجحة */
-async function payFromWallet(userId: string, data: { kind: string; plan: string; months: number; amount: number; boostOrderId?: string }, note: string) {
+async function payFromWallet(userId: string, data: { kind: string; plan: string; months: number; amount: number; boostOrderId?: string; couponCode?: string | null; discount?: number | null }, note: string) {
   if (!(await debit(userId, data.amount, data.kind, note))) return false;
   const p = await db.payment.create({ data: { ...data, userId, provider: "wallet", invoiceNo: newInvoiceNo() } });
   await markPaymentPaid(p.id);
@@ -65,16 +69,20 @@ async function payFromWallet(userId: string, data: { kind: string; plan: string;
 
 export async function payBoostFromWallet(orderId: string): Promise<{ error?: string; ok?: boolean }> {
   const user = await requireUser();
+  await syncSettings();
   const order = await db.boostOrder.findFirst({ where: { id: orderId, userId: user.id } });
   if (!order || order.status !== "awaiting_payment") return { error: "الطلب غير متاح للدفع" };
   const ok = await payFromWallet(user.id, { kind: "boost", plan: "boost", months: 0, amount: order.amount, boostOrderId: order.id }, `تمويل: ${order.packageName}`);
   return ok ? { ok: true } : { error: "رصيد المحفظة لا يكفي" };
 }
 
-export async function paySubscriptionFromWallet(input: { plan: PlanId; months: number }): Promise<{ error?: string; ok?: boolean }> {
+export async function paySubscriptionFromWallet(input: { plan: PlanId; months: number; coupon?: string }): Promise<{ error?: string; ok?: boolean }> {
   const user = await requireUser();
+  await syncSettings();
   if (!PLANS[input.plan] || !DURATIONS.some((d) => d.months === input.months)) return { error: "اختيار غير صالح" };
-  const amount = priceLydFor(input.plan, input.months);
-  const ok = await payFromWallet(user.id, { kind: "subscription", plan: input.plan, months: input.months, amount }, `${PLANS[input.plan].name} · ${input.months} شهر`);
+  const q = await quote(user.id, input.plan, input.months, input.coupon);
+  if (q.error) return { error: q.error };
+  const amount = q.amount;
+  const ok = await payFromWallet(user.id, { kind: "subscription", plan: input.plan, months: input.months, amount, couponCode: q.code, discount: q.discount || null }, `${PLANS[input.plan].name} · ${input.months} شهر`);
   return ok ? { ok: true } : { error: "رصيد المحفظة لا يكفي" };
 }

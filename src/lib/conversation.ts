@@ -1,3 +1,4 @@
+import { syncSettings } from "./settings";
 /**
  * خطوات مشتركة لكل رسالة نصية يرسلها زبون (ماسنجر، إنستغرام، واتساب) قبل الردود العادية:
  * إلغاء المتابعة، احترام التحويل لموظف، صيد الطلبات. وبعدها: رسالة الغياب وجدولة المتابعة.
@@ -23,6 +24,7 @@ export async function beforeReply(user: User, channel: string, accountId: string
 
   if (user.orderCapture && text.trim() && looksLikeOrder(text)) {
     let draft: OrderDraft = await extractOrderHeuristic(user.id, text);
+    await syncSettings();
     if (aiConfigured() && (await aiRepliesUsed(user.id)) < limitsFor(user).aiRepliesPerMonth) {
       try {
         const ai = await extractOrderAi(await businessContext(user), text);

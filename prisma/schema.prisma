@@ -64,6 +64,9 @@ model User {
   handoffs      Handoff[]
   notifications Notification[]
   walletTxs     WalletTx[]
+  pushSubs      PushSub[]
+  affiliateId   String?
+  affiliate     Affiliate?     @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
 
   pages       Page[]
   rules       Rule[]
@@ -224,6 +227,8 @@ model Payment {
   error         String?
   createdAt     DateTime  @default(now())
   paidAt        DateTime?
+  couponCode    String?
+  discount      Float?
 
   user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   boostOrder BoostOrder? @relation(fields: [boostOrderId], references: [id], onDelete: SetNull)
@@ -487,18 +492,24 @@ model Handoff {
 }
 
 model Notification {
-  id        String   @id @default(cuid())
-  userId    String
-  kind      String // order | handoff | boost | summary | referral | wallet
-  title     String
-  body      String?
-  href      String?
-  read      Boolean  @default(false)
-  createdAt DateTime @default(now())
+  id          String    @id @default(cuid())
+  userId      String
+  kind        String // order | handoff | boost | summary | referral | wallet
+  title       String
+  body        String?
+  href        String?
+  read        Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  broadcastId String?
+  buttonText  String?
+  couponCode  String?
+  expiresAt   DateTime? // للعروض: لا يظهر الشريط بعده
+  clickedAt   DateTime?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, read, createdAt])
+  @@index([broadcastId])
 }
 
 model WalletTx {
@@ -517,15 +528,15 @@ model WalletTx {
 
 /// إعدادات تنبيهات المدير على واتساب (صف واحد id = "main")
 model AdminConfig {
-  id             String    @id @default("main")
+  id             String   @id @default("main")
   alertPhone     String? // رقم المدير الذي تصله التنبيهات
   senderNumberId String? // WhatsAppNumber.id المستخدم للإرسال (رقم الشركة المربوط في التطبيق)
   templateName   String? // قالب واتساب معتمد للإرسال خارج نافذة 24 ساعة
-  templateLang   String    @default("ar")
-  alerts         String    @default("{}") // JSON: { payment: true, ... }
+  templateLang   String   @default("ar")
+  alerts         String   @default("{}") // JSON: { payment: true, ... }
   quietFrom      Int? // ساعات الهدوء بتوقيت ليبيا (لا يُرسل إلا العاجل)
   quietTo        Int?
-  updatedAt      DateTime  @updatedAt
+  updatedAt      DateTime @updatedAt
 }
 
 model AdminAlert {
@@ -539,4 +550,116 @@ model AdminAlert {
 
   @@index([kind, key, createdAt])
   @@index([createdAt])
+}
+
+/// إعدادات عامة يعدلها المدير (أسعار الباقات، نسب الإحالة والمسوقين، التذكيرات)
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+model Coupon {
+  id          String     @id @default(cuid())
+  code        String     @unique
+  percent     Int
+  plans       String     @default("[]") // فارغ = كل الباقات
+  maxUses     Int?
+  uses        Int        @default(0)
+  expiresAt   DateTime?
+  firstOnly   Boolean    @default(false)
+  active      Boolean    @default(true)
+  affiliateId String?
+  createdAt   DateTime   @default(now())
+  affiliate   Affiliate? @relation(fields: [affiliateId], references: [id], onDelete: SetNull)
+}
+
+/// مسوّق بالعمولة: يدخل لوحته برابط سري (token)
+model Affiliate {
+  id          String       @id @default(cuid())
+  name        String
+  phone       String?
+  code        String       @unique
+  token       String       @unique
+  percent     Int? // فارغ = النسبة الافتراضية من الإعدادات
+  months      Int?
+  clicks      Int          @default(0)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  users       User[]
+  coupons     Coupon[]
+  commissions Commission[]
+  payouts     Payout[]
+}
+
+model Commission {
+  id          String    @id @default(cuid())
+  affiliateId String
+  userId      String
+  paymentId   String    @unique
+  base        Float
+  percent     Int
+  amount      Float
+  createdAt   DateTime  @default(now())
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, createdAt])
+}
+
+model Payout {
+  id          String    @id @default(cuid())
+  affiliateId String
+  amount      Float
+  method      String
+  details     String?
+  status      String    @default("requested") // requested | paid | rejected
+  createdAt   DateTime  @default(now())
+  paidAt      DateTime?
+  affiliate   Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@index([affiliateId, status])
+}
+
+/// إشعار أو عرض جماعي من المدير
+model Broadcast {
+  id          String    @id @default(cuid())
+  title       String
+  body        String
+  audience    String // JSON: { type, plan?, userId? }
+  channels    String // JSON: ["inapp","whatsapp","push"]
+  couponCode  String?
+  buttonText  String?
+  buttonHref  String?
+  endsAt      DateTime?
+  scheduledAt DateTime?
+  status      String    @default("scheduled") // scheduled | sent
+  recipients  Int       @default(0)
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+}
+
+/// اشتراك إشعارات الهاتف (Web Push)
+model PushSub {
+  id        String   @id @default(cuid())
+  userId    String
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// يمنع تكرار تذكيرات التجديد لنفس الفترة
+model Reminder {
+  id        String   @id @default(cuid())
+  userId    String
+  kind      String
+  periodKey String
+  createdAt DateTime @default(now())
+
+  @@unique([userId, kind, periodKey])
 }

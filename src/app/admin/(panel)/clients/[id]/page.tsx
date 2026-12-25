@@ -55,7 +55,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <div className="flex flex-wrap gap-2">
             {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="btn-ghost py-2 text-xs">💬 واتساب</a>}
             {u.email && <a href={`mailto:${u.email}`} className="btn-ghost py-2 text-xs">✉️ بريد</a>}
-            <form action={impersonate}><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-2 text-xs" title="ستخرج من جلسة الإدارة">👁 الدخول كالعميل</button></form>
+            <form action={impersonate}><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-2 text-xs" title="ترى لوحته كما يراها، وتعود للإدارة بزر في الأعلى">👁 الدخول كالعميل</button></form>
             <form action={toggleSuspend}><input type="hidden" name="userId" value={u.id} /><button className={`${u.status === "active" ? "btn-danger" : "btn-primary"} py-2 text-xs`}>{u.status === "active" ? "إيقاف الحساب" : "إعادة التفعيل"}</button></form>
           </div>
           <form action={saveNote} className="space-y-2">

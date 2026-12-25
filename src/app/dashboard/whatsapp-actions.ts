@@ -1,4 +1,5 @@
 "use server";
+import { syncSettings } from "@/lib/settings";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -27,6 +28,7 @@ async function saveNumber(userId: string, d: { phoneNumberId: string; wabaId: st
 /** يُستدعى من المتصفح بعد انتهاء نافذة Embedded Signup */
 export async function connectWhatsApp(input: { code: string; wabaId: string; phoneNumberId: string }): Promise<{ error?: string }> {
   const user = await requireUser();
+  await syncSettings();
   if (!hasActiveSubscription(user)) return { error: "يجب تفعيل الاشتراك قبل ربط الحسابات." };
   if (!/^\d+$/.test(input.wabaId) || !/^\d+$/.test(input.phoneNumberId) || !input.code) return { error: "بيانات الربط غير مكتملة. أعد المحاولة." };
   const exists = await db.whatsAppNumber.findUnique({ where: { phoneNumberId: input.phoneNumberId } });
@@ -51,6 +53,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
 /** الوضع التجريبي: رقم وهمي لتجربة الردود بدون Meta */
 export async function connectDemoWhatsApp() {
   const user = await requireUser();
+  await syncSettings();
   if (!isDemoMode()) return;
   const phoneNumberId = "demo" + user.id;
   await saveNumber(user.id, { phoneNumberId, wabaId: "demo", token: "demo:wa", displayPhone: "+218 91 000 0000", verifiedName: "متجر تجريبي" });
@@ -59,6 +62,7 @@ export async function connectDemoWhatsApp() {
 
 async function ownedNumber(id: string) {
   const user = await requireUser();
+  await syncSettings();
   const n = await db.whatsAppNumber.findFirst({ where: { id, userId: user.id } });
   return n ? { user, n } : null;
 }
@@ -123,6 +127,7 @@ export async function saveWaRule(input: WaRuleInput): Promise<{ error?: string; 
 
 export async function toggleWaRule(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const r = await db.waRule.findFirst({ where: { id: String(form.get("id")), userId: user.id } });
   if (!r) return;
   await db.waRule.update({ where: { id: r.id }, data: { enabled: !r.enabled } });
@@ -131,6 +136,7 @@ export async function toggleWaRule(form: FormData) {
 
 export async function deleteWaRule(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   await db.waRule.deleteMany({ where: { id: String(form.get("id")), userId: user.id } });
   revalidatePath(PATH);
 }

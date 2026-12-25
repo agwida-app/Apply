@@ -1,4 +1,5 @@
 "use server";
+import { syncSettings } from "@/lib/settings";
 import { aiRepliesUsed } from "@/lib/usage";
 import { revalidatePath } from "next/cache";
 import { db } from "@/lib/db";
@@ -10,6 +11,7 @@ import { businessContext } from "@/lib/store";
 
 export async function saveAiSettings(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const tone = String(form.get("tone"));
   await db.user.update({ where: { id: user.id }, data: {
     businessInfo: String(form.get("businessInfo") ?? "").slice(0, 8000) || null,
@@ -25,6 +27,7 @@ const tests = new Map<string, { day: string; n: number }>();
 /** تجربة الرد الذكي على تعليق تجريبي */
 export async function testAiReply(input: { businessInfo: string; tone: string; comment: string; name: string; platform: string }) {
   const user = await requireUser();
+  await syncSettings();
   if (!aiAvailable()) return { error: "الرد الذكي غير مفعّل على الخادم بعد." };
   const limit = limitsFor(user).aiRepliesPerMonth;
   const used = await aiRepliesUsed(user.id);

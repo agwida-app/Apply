@@ -7,6 +7,9 @@ import { hasActiveSubscription, limitsFor } from "@/lib/plans";
 import { requireUser } from "@/lib/session";
 import { bucketByDay, lastNDays } from "@/lib/stats";
 import { InstallApp } from "@/components/Pwa";
+import { PushToggle } from "@/components/PushToggle";
+import { Countdown } from "@/components/OfferBanner";
+import { dismissNotification } from "./store-actions";
 import { dailyStats } from "@/lib/summary";
 import { fmtPrice } from "@/lib/store";
 
@@ -37,6 +40,7 @@ export default async function Overview() {
     { done: rules > 0, label: "اختر منشوراً واكتب الرد والرسالة", href: "/dashboard/rules/new" },
   ];
   const onboarding = steps.some((s) => !s.done);
+  const offer = await db.notification.findFirst({ where: { userId: user.id, kind: "broadcast", read: false, OR: [{ expiresAt: null, createdAt: { gte: new Date(Date.now() - 14 * 86400e3) } }, { expiresAt: { gt: new Date() } }] }, orderBy: { createdAt: "desc" } });
 
   return (
     <div>
@@ -49,7 +53,22 @@ export default async function Overview() {
         <Alert tone="blue">أنت في الفترة التجريبية حتى {fmtDate(user.subscriptionEndsAt)}. <TextLink href="/dashboard/billing">اختر باقة</TextLink></Alert>
       )}
 
+      {offer && (
+        <div className="mb-4 overflow-hidden rounded-2xl bg-gradient-to-l from-brand-700 to-brand-500 p-4 text-white shadow-lg">
+          <div className="flex items-start justify-between gap-2">
+            <b className="text-lg">{offer.title}</b>
+            <form action={dismissNotification}><input type="hidden" name="id" value={offer.id} /><button className="opacity-70 hover:opacity-100" aria-label="إغلاق">✕</button></form>
+          </div>
+          {offer.body && <p className="mt-1 whitespace-pre-line text-sm opacity-90">{offer.body}</p>}
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {offer.couponCode && <span className="rounded-lg border border-white/40 px-2 py-1 font-bold tracking-widest" dir="ltr">{offer.couponCode}</span>}
+            {offer.href && <a href={`/go/${offer.id}`} className="rounded-xl bg-white px-4 py-2 text-sm font-bold text-brand-700">{offer.buttonText || "عرض التفاصيل"}</a>}
+          </div>
+          {offer.expiresAt && <div className="mt-2 text-xs opacity-80">⏳ ينتهي خلال <Countdown until={offer.expiresAt.toISOString()} /></div>}
+        </div>
+      )}
       <InstallApp />
+      <PushToggle compact />
       {openHandoffs > 0 && <Alert tone="amber">🙋 {openHandoffs} زبون ينتظر ردك شخصياً. <TextLink href="/dashboard/alerts">افتح التنبيهات</TextLink></Alert>}
 
       <div className="card mb-6 bg-gradient-to-l from-brand-50 to-transparent dark:from-brand-950/40">

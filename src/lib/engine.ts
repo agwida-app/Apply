@@ -1,3 +1,4 @@
+import { syncSettings } from "./settings";
 import { db } from "./db";
 import { logEvent } from "./events";
 import { accessTokenFor, classifyError, replyMaxLength, sendPrivateReply, sendPrivateTemplate, sendPublicReply, supportsPrivateReply } from "./platforms";
@@ -73,6 +74,7 @@ export async function handleIncomingComment(c: IncomingComment) {
     return skip("subscription_inactive");
   }
   const used = await repliesUsed(page.userId);
+  await syncSettings();
   if (used >= limitsFor(page.user).repliesPerMonth) {
     await logEvent("warn", "engine", `تم الوصول للحد الشهري من الردود`, page.userId);
     return skip("quota_exceeded");
@@ -132,6 +134,7 @@ export async function processLog(id: string) {
   let aiPublic = log.aiPublicText, aiDm = log.aiDmText;
   if (rule.aiMode && !log.aiUsed && aiAvailable()) {
     const used = await aiRepliesUsed(log.userId);
+    await syncSettings();
     if (used < limitsFor(page.user).aiRepliesPerMonth) {
       try {
         const ai = await generateAiReply({

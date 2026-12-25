@@ -26,7 +26,11 @@ export async function activatePlan(userId: string, plan: PlanId, months: number)
 /** تعليم الدفعة كمدفوعة وتفعيل الاشتراك. آمنة عند استدعائها أكثر من مرة لنفس الدفعة */
 export async function markPaymentPaid(paymentId: string, transactionId?: string | null) {
   const ok = await applyPaidPayment(paymentId, transactionId);
-  if (ok) await import("./admin-alert").then((m) => m.alertPayment(paymentId)).catch(() => {});
+  if (ok) {
+    await import("./admin-alert").then((m) => m.alertPayment(paymentId)).catch(() => {});
+    const p = await db.payment.findUnique({ where: { id: paymentId }, select: { userId: true, invoiceNo: true } });
+    if (p) await import("./notify").then((m) => m.notify(p.userId, { kind: "invoice", title: "🧾 فاتورتك جاهزة", body: `فاتورة رقم ${p.invoiceNo}`, href: `/invoice/${paymentId}`, whatsapp: false })).catch(() => {});
+  }
   return ok;
 }
 
@@ -47,7 +51,8 @@ async function applyPaidPayment(paymentId: string, transactionId?: string | null
     return true;
   }
   await activatePlan(p.userId, p.plan as PlanId, p.months);
-  await rewardReferrer(p.userId).catch((e) => logEvent("error", "billing", `مكافأة الإحالة: ${(e as Error).message}`, p.userId));
+  await import("./promo").then((m) => m.afterSubscriptionPaid(p.id)).catch((e) => logEvent("error", "billing", `الكوبون/العمولة: ${(e as Error).message}`, p.userId));
+  await rewardReferrer(p.userId, p.amount).catch((e) => logEvent("error", "billing", `مكافأة الإحالة: ${(e as Error).message}`, p.userId));
   await logEvent("info", "billing", `دفعة ناجحة (${PROVIDER_LABEL[p.provider] ?? p.provider}): ${p.amount} ${p.currency} - باقة ${PLANS[p.plan as PlanId]?.name} لمدة ${p.months} شهر`, p.userId);
   return true;
 }

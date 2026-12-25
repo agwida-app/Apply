@@ -40,12 +40,12 @@ export const SUB_STATUS_LABEL: Record<string, string> = {
 };
 
 /** مدد الاشتراك المدفوع مسبقاً (الدفع المحلي ليس متكرراً) مع خصم للمدد الأطول */
-export const DURATIONS = [
+export const DURATIONS: { months: number; discount: number }[] = [
   { months: 1, discount: 0 },
   { months: 3, discount: 0.05 },
   { months: 6, discount: 0.1 },
   { months: 12, discount: 0.2 },
-] as const;
+];
 
 export function priceLydFor(plan: PlanId, months: number) {
   const d = DURATIONS.find((x) => x.months === months);

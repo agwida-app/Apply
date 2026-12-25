@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Badge, Empty, PageHeader, fmtDate } from "@/components/ui";
+import { PushToggle } from "@/components/PushToggle";
 import { HANDOFF_REASON } from "@/lib/automation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -20,6 +21,7 @@ export default async function Alerts() {
     <div>
       <PageHeader title="🔔 التنبيهات" desc="الطلبات الجديدة، الزبائن اللي يحتاجوك، وملخص يومك"
         action={unread ? <form action={markAllRead}><button className="btn-ghost">تعليم الكل كمقروء</button></form> : undefined} />
+      <div className="mb-4"><PushToggle /></div>
 
       {handoffs.length > 0 && (
         <div className="mb-6">
@@ -46,7 +48,7 @@ export default async function Alerts() {
               <li key={n.id} className={`flex gap-3 border-b px-5 py-3 last:border-0 ${n.read ? "" : "bg-brand-50/50 dark:bg-brand-950/20"}`} style={{ borderColor: "var(--border)" }}>
                 <span className="text-xl">{ICON[n.kind] ?? "🔔"}</span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex justify-between gap-2">{n.href ? <Link href={n.href} className="font-bold hover:underline">{n.title}</Link> : <b>{n.title}</b>}<span className="faint shrink-0 text-xs">{fmtDate(n.createdAt)}</span></div>
+                  <div className="flex justify-between gap-2">{n.kind === "broadcast" && n.href ? <a href={`/go/${n.id}`} className="font-bold hover:underline">{n.title}</a> : n.href ? <Link href={n.href} className="font-bold hover:underline">{n.title}</Link> : <b>{n.title}</b>}<span className="faint shrink-0 text-xs">{fmtDate(n.createdAt)}</span></div>
                   {n.body && <p className="muted mt-0.5 whitespace-pre-line text-sm">{n.body}</p>}
                 </div>
               </li>

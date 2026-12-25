@@ -1,4 +1,6 @@
 "use server";
+import { quote } from "@/lib/promo";
+import { syncSettings } from "@/lib/settings";
 import { adminAlert, alertManualPayment } from "@/lib/admin-alert";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -21,6 +23,7 @@ const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 // ---------- الحسابات ----------
 export async function connectAccount(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const platform = String(form.get("platform"));
   const externalId = String(form.get("externalId"));
   if (!hasActiveSubscription(user)) redirect("/dashboard/billing?need=1");
@@ -51,6 +54,7 @@ export async function connectAccount(form: FormData) {
 
 export async function toggleAccount(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const page = await db.page.findFirst({ where: { id: String(form.get("id")), userId: user.id } });
   if (!page) return;
   await db.page.update({ where: { id: page.id }, data: { active: !page.active } });
@@ -59,6 +63,7 @@ export async function toggleAccount(form: FormData) {
 
 export async function removeAccount(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const page = await db.page.findFirst({ where: { id: String(form.get("id")), userId: user.id } });
   if (!page) return;
   if (page.platform !== "tiktok") {
@@ -72,6 +77,7 @@ export async function removeAccount(form: FormData) {
 // ---------- المنشورات ----------
 async function ownedPage(pageId: string) {
   const user = await requireUser();
+  await syncSettings();
   const page = await db.page.findFirst({ where: { id: pageId, userId: user.id } });
   if (!page) throw new Error("not found");
   return page;
@@ -108,6 +114,7 @@ export type RuleInput = {
 
 export async function saveRule(input: RuleInput): Promise<{ error?: string; id?: string }> {
   const user = await requireUser();
+  await syncSettings();
   if (!hasActiveSubscription(user)) return { error: "اشتراكك غير نشط. جدّد الاشتراك لتفعيل الردود." };
   const page = await db.page.findFirst({ where: { id: input.pageId, userId: user.id } });
   if (!page) return { error: "الحساب غير موجود" };
@@ -157,6 +164,7 @@ export async function saveRule(input: RuleInput): Promise<{ error?: string; id?:
 
 export async function toggleRule(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const rule = await db.rule.findFirst({ where: { id: String(form.get("id")), userId: user.id } });
   if (!rule) return;
   if (!rule.enabled) {
@@ -169,6 +177,7 @@ export async function toggleRule(form: FormData) {
 
 export async function deleteRule(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   await db.rule.deleteMany({ where: { id: String(form.get("id")), userId: user.id } });
   revalidatePath("/dashboard", "layout");
   redirect("/dashboard/rules");
@@ -177,6 +186,7 @@ export async function deleteRule(form: FormData) {
 /** الوضع التجريبي: محاكاة تعليق زبون على المنشور */
 export async function simulateComment(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const rule = await db.rule.findFirst({ where: { id: String(form.get("id")), userId: user.id }, include: { page: true } });
   if (!rule || !decrypt(rule.page.accessToken).startsWith("demo:")) return;
   const name = String(form.get("name") || "زبون تجريبي").slice(0, 60);
@@ -192,6 +202,7 @@ export async function simulateComment(form: FormData) {
 // ---------- الدعم ----------
 export async function createTicket(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const subject = String(form.get("subject") ?? "").trim().slice(0, 150);
   const body = String(form.get("body") ?? "").trim().slice(0, 5000);
   if (!subject || !body) return;
@@ -202,6 +213,7 @@ export async function createTicket(form: FormData) {
 
 export async function replyTicket(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const t = await db.ticket.findFirst({ where: { id: String(form.get("id")), userId: user.id } });
   const body = String(form.get("body") ?? "").trim().slice(0, 5000);
   if (!t || !body) return;
@@ -212,6 +224,7 @@ export async function replyTicket(form: FormData) {
 
 export async function updateProfile(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   await db.user.update({ where: { id: user.id }, data: {
     phone: String(form.get("phone") ?? "").trim().slice(0, 30) || null,
     email: String(form.get("email") ?? "").trim().slice(0, 120) || null,
@@ -222,6 +235,7 @@ export async function updateProfile(form: FormData) {
 // ---------- الدفع ----------
 export async function startCheckout(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const plan = String(form.get("plan")) as PlanId;
   if (!PLANS[plan]) return;
   const price = priceFor(plan);
@@ -241,12 +255,15 @@ export async function startCheckout(form: FormData) {
 
 export async function requestManualPayment(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   const plan = String(form.get("plan")) as PlanId;
   const months = Number(form.get("months")) || 1;
   if (!PLANS[plan] || !DURATIONS.some((d) => d.months === months)) return;
   const ref = String(form.get("ref") ?? "").trim().slice(0, 200);
-  const amount = priceLydFor(plan, months);
-  const mp = await db.payment.create({ data: { userId: user.id, plan, months, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null } });
+  const q = await quote(user.id, plan, months, String(form.get("coupon") ?? ""));
+  if (q.error) redirect(`/dashboard/billing?error=${encodeURIComponent(q.error)}`);
+  const amount = q.amount;
+  const mp = await db.payment.create({ data: { userId: user.id, plan, months, amount, provider: "manual", invoiceNo: newInvoiceNo(), reference: ref || null, couponCode: q.code, discount: q.discount || null } });
   await alertManualPayment(mp.id);
   // لا نُلغي تجربة/اشتراك نشط: الطلب يظهر في الإدارة لتأكيده
   if (!hasActiveSubscription(user)) await db.user.update({ where: { id: user.id }, data: { subscriptionStatus: "pending", plan } });
@@ -257,6 +274,7 @@ export async function requestManualPayment(form: FormData) {
 // ---------- حذف الحساب ----------
 export async function deleteMyAccount(form: FormData) {
   const user = await requireUser();
+  await syncSettings();
   if (String(form.get("confirm") ?? "").trim() !== "حذف") redirect("/dashboard/accounts?error=confirm_delete");
   const code = await deleteUserData(user.fbUserId, "user");
   await clearSession();

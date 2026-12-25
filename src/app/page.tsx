@@ -20,6 +20,8 @@ const FEATURES = [
   ["📊", "إحصائيات وسجل", "تابع كل تعليق وكل رد ونسبة النجاح من لوحتك."],
 ];
 
+export const revalidate = 60;
+
 export default function Home() {
   return (
     <div>

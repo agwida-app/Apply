@@ -5,6 +5,7 @@ import { sendWaMessage } from "./whatsapp";
 
 export async function notify(userId: string, n: { kind: string; title: string; body?: string; href?: string; whatsapp?: boolean }) {
   await db.notification.create({ data: { userId, kind: n.kind, title: n.title.slice(0, 200), body: n.body?.slice(0, 2000), href: n.href } });
+  if (n.kind !== "renewal") await import("./push").then((m) => m.pushToUser(userId, { title: n.title, body: n.body?.split("\n")[0], url: n.href ?? "/dashboard/alerts" })).catch(() => {});
   if (n.whatsapp === false) return;
   await sendOwnerWhatsApp(userId, `🔔 ${n.title}${n.body ? `\n${n.body}` : ""}${n.href ? `\n${process.env.APP_URL}${n.href}` : ""}`).catch(() => {});
 }

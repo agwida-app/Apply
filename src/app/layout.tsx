@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { legal } from "@/lib/legal";
 import { RegisterSW } from "@/components/Pwa";
+import { syncSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: `${legal().appEn} — الرد التلقائي على التعليقات والرسائل`,
@@ -12,7 +13,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#6a4ee0" };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  await syncSettings();
   return (
     <html lang="ar" dir="rtl" suppressHydrationWarning>
       <head>

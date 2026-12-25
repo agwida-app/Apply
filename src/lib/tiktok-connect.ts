@@ -1,3 +1,4 @@
+import { syncSettings } from "./settings";
 import { accountsCount } from "./usage";
 import { db } from "./db";
 import { encrypt } from "./crypto";
@@ -11,6 +12,7 @@ export async function saveTikTokAccount(userId: string, t: TikTokTokens, profile
   if (!hasActiveSubscription(user)) return "subscription";
   const existing = await db.page.findUnique({ where: { platform_externalId: { platform: "tiktok", externalId: t.openId } } });
   if (existing && existing.userId !== userId) return "taken";
+  await syncSettings();
   if (!existing && (await accountsCount(userId)) >= limitsFor(user).pages) return "limit";
   const data = {
     name: profile.username ? `@${profile.username}` : profile.displayName ?? "TikTok", pictureUrl: profile.avatar,
