@@ -52,4 +52,6 @@ export const NICHES: Niche[] = [
   },
 ];
 
+/** «بلا قالب»: كل الخانات فارغة ولا اقتراحات، والعميل يكتب بنفسه */
+export const NO_NICHE = "none";
 export const nicheById = (id?: string | null) => NICHES.find((n) => n.id === id);

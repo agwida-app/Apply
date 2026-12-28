@@ -42,13 +42,15 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function RuleEditor({ pages, initial, templates = [], suggest }: {
+export function RuleEditor({ pages, initial, templates = [], suggest, blank = false }: {
   pages: PageOpt[]; initial?: RuleInput & { id: string; pageName: string; platform: string }; templates?: { id: string; name: string }[];
   /** ردود جاهزة حسب نوع النشاط (القوالب) */
   suggest?: { replies: string[]; dms: string[]; keywords: string[] };
+  /** «بلا قالب»: خانات فارغة دون أي نص أو اقتراح جاهز */
+  blank?: boolean;
 }) {
-  const REPLY_TEMPLATES = suggest?.replies.length ? [...suggest.replies, ...BASE_REPLY_TEMPLATES] : BASE_REPLY_TEMPLATES;
-  const DM_TEMPLATES = suggest?.dms.length ? [...suggest.dms, ...BASE_DM_TEMPLATES] : BASE_DM_TEMPLATES;
+  const REPLY_TEMPLATES = blank ? [] : suggest?.replies.length ? [...suggest.replies, ...BASE_REPLY_TEMPLATES] : BASE_REPLY_TEMPLATES;
+  const DM_TEMPLATES = blank ? [] : suggest?.dms.length ? [...suggest.dms, ...BASE_DM_TEMPLATES] : BASE_DM_TEMPLATES;
   const router = useRouter();
   const editing = !!initial;
   const [pageId, setPageId] = useState(initial?.pageId ?? pages[0]?.id ?? "");
@@ -59,7 +61,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest }: {
   const [post, setPost] = useState<Post | null>(initial ? { id: initial.postId, text: initial.postPreview ?? "", image: initial.postImage ?? null, permalink: initial.postUrl ?? null, createdAt: "" } : null);
   const [name, setName] = useState(initial?.name ?? "");
   const [publicReply, setPublicReply] = useState(initial?.publicReply ?? true);
-  const [variants, setVariants] = useState<string[]>(initial?.replyVariants.length ? initial.replyVariants : [REPLY_TEMPLATES[0]]);
+  const [variants, setVariants] = useState<string[]>(initial?.replyVariants.length ? initial.replyVariants : [REPLY_TEMPLATES[0] ?? ""]);
   const [privateReply, setPrivateReply] = useState(initial?.privateReply ?? true);
   const [dm, setDm] = useState(initial?.dmMessage ?? (suggest?.dms[0] ?? ""));
   const [keywords, setKeywords] = useState((initial?.keywords ?? suggest?.keywords ?? []).join("، "));
@@ -183,7 +185,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest }: {
               {variants.map((v, i) => (
                 <div key={i} className="flex gap-2">
                   <div className="flex-1">
-                    <textarea rows={2} className="input" value={v} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? e.target.value : x)))} />
+                    <textarea rows={2} className="input" placeholder="اكتب ردك على التعليق…" value={v} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? e.target.value : x)))} />
                     {isTikTok && <div className={`text-xs ${[...v].length > maxLen ? "font-bold text-red-600" : "faint"}`}>{[...v].length}/{maxLen}</div>}
                   </div>
                   {variants.length > 1 && <button type="button" aria-label="حذف" onClick={() => setVariants(variants.filter((_, j) => j !== i))} className="btn-ghost px-3">✕</button>}

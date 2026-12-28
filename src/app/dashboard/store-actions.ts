@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { createOrder, ORDER_STATUS } from "@/lib/store";
-import { nicheById } from "@/lib/niches";
+import { NICHES, NO_NICHE, nicheById } from "@/lib/niches";
 import { DAYS } from "@/lib/automation";
 
 const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
@@ -131,6 +131,17 @@ export async function resolveHandoff(f: FormData) {
 // ---------- القوالب ----------
 export async function applyNiche(f: FormData) {
   const user = await requireUser();
+  if (str(f, "niche", 30) === NO_NICHE) {
+    // نمسح نص القالب السابق فقط إن بقي كما هو؛ ما كتبه أو عدّله العميل لا يُمس
+    const info = user.businessInfo?.trim(), away = user.awayMessage?.trim();
+    await db.user.update({ where: { id: user.id }, data: {
+      niche: NO_NICHE,
+      ...(info && NICHES.some((x) => x.info.trim() === info) ? { businessInfo: null } : {}),
+      ...(away && NICHES.some((x) => x.away.trim() === away) ? { awayMessage: null } : {}),
+    } });
+    revalidatePath("/dashboard", "layout");
+    redirect(`/dashboard/templates?applied=${NO_NICHE}`);
+  }
   const n = nicheById(str(f, "niche", 30));
   if (!n) return;
   const overwrite = on(f, "overwrite") || !user.businessInfo?.trim();

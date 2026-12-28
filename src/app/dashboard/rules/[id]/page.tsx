@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { RuleEditor } from "@/components/RuleEditor";
+import { NO_NICHE } from "@/lib/niches";
 import { Alert, Badge, LOG_STATUS, PageHeader, SKIP_REASON, Stat, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
 import { decrypt } from "@/lib/crypto";
@@ -81,7 +82,7 @@ export default async function RuleDetail({ params, searchParams }: { params: Pro
       </div>
 
       <h2 className="mb-3 text-lg font-bold">تعديل الرد والرسالة</h2>
-      <RuleEditor pages={[]} templates={templates} initial={{
+      <RuleEditor pages={[]} templates={templates} blank={user.niche === NO_NICHE} initial={{
         id: rule.id, pageId: rule.pageId, postId: rule.postId, postUrl: rule.postUrl, postPreview: rule.postPreview, postImage: rule.postImage,
         name: rule.name ?? "", publicReply: rule.publicReply, replyVariants: parseList(rule.replyVariants), privateReply: rule.privateReply,
         dmMessage: rule.dmMessage ?? "", keywords: parseList(rule.keywords), oncePerUser: rule.oncePerUser, delaySeconds: rule.delaySeconds, aiMode: rule.aiMode, dmTemplateId: rule.dmTemplateId,

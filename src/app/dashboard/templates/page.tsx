@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Alert, PageHeader } from "@/components/ui";
-import { NICHES, nicheById } from "@/lib/niches";
+import { NICHES, NO_NICHE, nicheById } from "@/lib/niches";
 import { requireUser } from "@/lib/session";
 import { applyNiche } from "../store-actions";
 
@@ -16,7 +16,23 @@ export default async function Templates({ searchParams }: { searchParams: Promis
           ✓ تم تجهيز قالب «{applied.label}». أكمل الفراغات (___) في <Link className="font-bold underline" href="/dashboard/ai">معلومات المتجر</Link>، ثم <Link className="font-bold underline" href="/dashboard/rules/new">أضف منشوراً</Link> وستجد الردود جاهزة.
         </Alert>
       )}
+      {q.applied === NO_NICHE && (
+        <Alert tone="green">
+          ✓ اخترت «بلا قالب». <Link className="font-bold underline" href="/dashboard/rules/new">أضف منشوراً</Link> وستجد كل الخانات فارغة لتكتب فيها ما تريد.
+        </Alert>
+      )}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <form action={applyNiche} className={`card flex flex-col border-2 border-dashed ${user.niche === NO_NICHE ? "ring-4 ring-brand-200 dark:ring-brand-800" : ""}`}>
+          <input type="hidden" name="niche" value={NO_NICHE} />
+          <div className="flex items-center gap-3"><span className="text-4xl">✏️</span><div><div className="text-lg font-bold">بلا قالب</div><div className="faint text-xs">ابدأ بخانات فارغة واكتب كل شيء بنفسك</div></div></div>
+          <div className="mt-3 space-y-2 text-sm">
+            <div className="rounded-xl p-2.5" style={{ background: "var(--surface-2)" }}>لا ردود جاهزة، ولا كلمات مفتاحية، ولا رسالة خاصة.</div>
+            <div className="faint text-xs">ما كتبته بنفسك في معلومات متجرك يبقى كما هو.</div>
+          </div>
+          <div className="mt-auto pt-4">
+            {user.niche === NO_NICHE ? <div className="btn-ghost w-full text-center">✓ اختيارك الحالي</div> : <button className="btn-primary w-full">ابدأ بلا قالب</button>}
+          </div>
+        </form>
         {NICHES.map((n) => {
           const current = user.niche === n.id;
           return (
