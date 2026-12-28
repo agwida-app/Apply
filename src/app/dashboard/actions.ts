@@ -12,7 +12,8 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import { handleIncomingComment } from "@/lib/engine";
 import { logEvent } from "@/lib/events";
 import { getManagedAccounts, Post, subscribePage, unsubscribePage } from "@/lib/meta";
-import { classifyError, findPostFor, listPostsFor, replyMaxLength, supportsPrivateReply } from "@/lib/platforms";
+import { classifyError, findPostFor, listPostsFor } from "@/lib/platforms";
+import { buildRuleData, type ReplyInput } from "@/lib/rule-input";
 import { DURATIONS, hasActiveSubscription, limitsFor, PLANS, PlanId, priceLydFor } from "@/lib/plans";
 import { newInvoiceNo } from "@/lib/billing";
 import { accountsCount } from "@/lib/usage";
@@ -108,10 +109,8 @@ export async function findPost(pageId: string, url: string): Promise<{ post?: Po
 }
 
 // ---------- القواعد ----------
-export type RuleInput = {
+export type RuleInput = ReplyInput & {
   id?: string; pageId: string; postId: string; postUrl?: string | null; postPreview?: string | null; postImage?: string | null;
-  name?: string; publicReply: boolean; replyVariants: string[]; privateReply: boolean; dmMessage: string;
-  keywords: string[]; oncePerUser: boolean; delaySeconds: number; aiMode?: boolean; dmTemplateId?: string | null;
 };
 
 export async function saveRule(input: RuleInput): Promise<{ error?: string; id?: string }> {
@@ -122,27 +121,9 @@ export async function saveRule(input: RuleInput): Promise<{ error?: string; id?:
   const page = await db.page.findFirst({ where: { id: input.pageId, userId: user.id } });
   if (!page) return { error: "الحساب غير موجود" };
 
-  const variants = input.replyVariants.map((v) => v.trim()).filter(Boolean).slice(0, 10);
-  if (!supportsPrivateReply(page.platform)) input.privateReply = false;
-  const dm = input.dmMessage.trim();
-  const max = replyMaxLength(page.platform);
-  if (variants.some((v) => [...v].length > max)) return { error: `الرد في ${page.platform === "tiktok" ? "تيك توك" : "هذه المنصة"} لا يتجاوز ${max} حرفاً.` };
-  if (input.publicReply && !variants.length) return { error: "اكتب نص الرد العلني أو أوقف خيار الرد العلني." };
-  const tplId = input.dmTemplateId && supportsPrivateReply(page.platform)
-    ? (await db.messageTemplate.findFirst({ where: { id: input.dmTemplateId, userId: user.id }, select: { id: true } }))?.id ?? null
-    : null;
-  if (input.privateReply && !dm && !tplId) return { error: "اكتب نص الرسالة الخاصة أو اختر رسالة تفاعلية، أو أوقف خيار الرسالة الخاصة." };
-  if (!input.publicReply && !input.privateReply) return { error: "فعّل الرد العلني أو الرسالة الخاصة على الأقل." };
-  if (dm.length > 2000 || variants.some((v) => v.length > 2000)) return { error: "النص طويل جداً (الحد 2000 حرف)." };
-
-  const data = {
-    name: input.name?.trim() || null, publicReply: input.publicReply, replyVariants: JSON.stringify(variants),
-    privateReply: input.privateReply, dmMessage: dm || null,
-    keywords: JSON.stringify(input.keywords.map((k) => k.trim()).filter(Boolean).slice(0, 30)),
-    aiMode: !!input.aiMode,
-    dmTemplateId: tplId,
-    oncePerUser: input.oncePerUser, delaySeconds: Math.max(0, Math.min(3600, Math.round(input.delaySeconds) || 0)),
-  };
+  const built = await buildRuleData(user.id, page.platform, input);
+  if ("error" in built) return { error: built.error };
+  const { data } = built;
 
   if (input.id) {
     const rule = await db.rule.findFirst({ where: { id: input.id, userId: user.id } });

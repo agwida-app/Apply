@@ -1,4 +1,4 @@
-import { requireFeature } from "@/lib/feature-gate";
+import { featureOn, requireFeature } from "@/lib/feature-gate";
 import { PageHeader } from "@/components/ui";
 import { PostWriter } from "@/components/PostWriter";
 import { db } from "@/lib/db";
@@ -10,7 +10,7 @@ export default async function Posts() {
   return (
     <div>
       <PageHeader icon="write" title="كاتب المنشورات" desc="اكتب اسم المنتج وسعره، وخذ منشور بيع جاهزاً للنشر" />
-      <PostWriter products={products} />
+      <PostWriter products={products} canPublish={await featureOn("publish")} />
     </div>
   );
 }

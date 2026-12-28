@@ -9,7 +9,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 import { markAllRead, resolveHandoff } from "../store-actions";
 
-const ICON: Record<string, IconName> = { order: "cart", handoff: "handoff", boost: "megaphone", summary: "chart", referral: "gift", wallet: "wallet", invoice: "receipt", renewal: "alarm", broadcast: "send" };
+const ICON: Record<string, IconName> = { order: "cart", handoff: "handoff", boost: "megaphone", summary: "chart", referral: "gift", wallet: "wallet", invoice: "receipt", renewal: "alarm", broadcast: "send", publish: "calendar" };
 const CH: Record<string, string> = { facebook: "ماسنجر", instagram: "إنستغرام", tiktok: "تيك توك", whatsapp: "واتساب" };
 
 /** نص التنبيه يُرسل أيضاً على واتساب برموزه؛ داخل اللوحة تكفي الأيقونة. نص العروض يكتبه المدير فيبقى كما هو */

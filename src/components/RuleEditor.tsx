@@ -6,9 +6,17 @@ import { fetchPosts, findPost, saveRule, type RuleInput } from "@/app/dashboard/
 import type { Post } from "@/lib/meta";
 import { normalizeLoose } from "@/lib/text";
 import { SearchBox } from "./SearchBox";
+import type { ReplyInput } from "@/lib/rule-input";
 import { PlatformIcon } from "./ui";
 
 type PageOpt = { id: string; name: string; platform: string };
+
+/** وضع «منشور جديد»: محرر النشر يعرض خاناته مكان اختيار المنشور، ويستلم إعدادات الرد عند الحفظ */
+export type ComposeMode = {
+  sections: React.ReactNode; preview: React.ReactNode; platform: string; ready: boolean; submitLabel: React.ReactNode;
+  replyOn: boolean; setReplyOn: (v: boolean) => void; replyAllowed: boolean;
+  onSubmit: (reply: ReplyInput | null) => Promise<{ error?: string }>;
+};
 
 const BASE_REPLY_TEMPLATES = [
   "شكراً على تعليقك {name} 🌷 أرسلنا لك التفاصيل على الخاص",
@@ -34,7 +42,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+export function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
   return (
     <section className="card">
       <h2 className="mb-4 flex items-center gap-2 font-bold">
@@ -45,7 +53,7 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function RuleEditor({ pages, initial, templates = [], suggest, blank = false, ai = true, interactive = true }: {
+export function RuleEditor({ pages, initial, templates = [], suggest, blank = false, ai = true, interactive = true, compose }: {
   pages: PageOpt[]; initial?: RuleInput & { id: string; pageName: string; platform: string }; templates?: { id: string; name: string }[];
   /** ردود جاهزة حسب نوع النشاط (القوالب) */
   suggest?: { replies: string[]; dms: string[]; keywords: string[] };
@@ -53,11 +61,12 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
   blank?: boolean;
   /** مزايا يشغّلها المدير: الرد الذكي والرسائل التفاعلية */
   ai?: boolean; interactive?: boolean;
+  compose?: ComposeMode;
 }) {
   const REPLY_TEMPLATES = blank ? [] : suggest?.replies.length ? [...suggest.replies, ...BASE_REPLY_TEMPLATES] : BASE_REPLY_TEMPLATES;
   const DM_TEMPLATES = blank ? [] : suggest?.dms.length ? [...suggest.dms, ...BASE_DM_TEMPLATES] : BASE_DM_TEMPLATES;
   const router = useRouter();
-  const editing = !!initial;
+  const editing = !!initial && !compose;
   const [pageId, setPageId] = useState(initial?.pageId ?? pages[0]?.id ?? "");
   const [mode, setMode] = useState<"list" | "url">("list");
   const [posts, setPosts] = useState<Post[] | null>(null);
@@ -82,16 +91,20 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
   const [pending, start] = useTransition();
   const [searching, startSearch] = useTransition();
 
-  const platform = pages.find((p) => p.id === pageId)?.platform ?? initial?.platform ?? "facebook";
+  const platform = compose?.platform ?? pages.find((p) => p.id === pageId)?.platform ?? initial?.platform ?? "facebook";
   const isTikTok = platform === "tiktok";
   const maxLen = isTikTok ? 150 : 2000;
   const postWord = isTikTok ? "الفيديو" : "المنشور";
 
+  const composing = !!compose;
+  const showReply = !compose || compose.replyOn;
+  const n0 = compose ? 1 : 0; // أقسام الرد تلي أقسام النشر
+
   useEffect(() => {
-    if (editing || !pageId) return;
+    if (composing || editing || !pageId) return;
     setPosts(null); setPostsErr(null); setPost(null);
     fetchPosts(pageId).then((r) => (r.error ? setPostsErr(r.error) : setPosts(r.posts ?? [])));
-  }, [pageId, editing]);
+  }, [pageId, editing, composing]);
 
   const search = () => startSearch(async () => {
     setPostsErr(null);
@@ -101,11 +114,12 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
 
   const submit = () => start(async () => {
     setError(null);
-    if (!post) return setError("اختر المنشور أولاً.");
     const kw = keywords.split(/[,،\n]/).map((k) => k.trim()).filter(Boolean);
+    const reply: ReplyInput = { name, publicReply, replyVariants: variants, privateReply: privateReply && !isTikTok, dmMessage: dm, keywords: kw, oncePerUser, delaySeconds: delay, aiMode: aiWanted, dmTemplateId: tplWanted || null };
+    if (compose) { const r = await compose.onSubmit(compose.replyOn ? reply : null); if (r.error) setError(r.error); return; }
+    if (!post) return setError("اختر المنشور أولاً.");
     const r = await saveRule({
-      id: initial?.id, pageId, postId: post.id, postUrl: post.permalink, postPreview: post.text, postImage: post.image,
-      name, publicReply, replyVariants: variants, privateReply: privateReply && !isTikTok, dmMessage: dm, keywords: kw, oncePerUser, delaySeconds: delay, aiMode: aiWanted, dmTemplateId: tplWanted || null,
+      id: initial?.id, pageId, postId: post.id, postUrl: post.permalink, postPreview: post.text, postImage: post.image, ...reply,
     });
     if (r.error) { setError(r.error); if (r.id) router.push(`/dashboard/rules/${r.id}`); return; }
     router.push(`/dashboard/rules/${r.id}?saved=1`);
@@ -118,7 +132,13 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <div className="space-y-4 lg:col-span-2">
-        <Section n={1} title={isTikTok ? "اختر الحساب والفيديو" : "اختر الحساب والمنشور"}>
+        {compose ? <>
+          {compose.sections}
+          {compose.replyAllowed && <section className={`card border-2 ${compose.replyOn ? "border-brand-500" : "border-dashed"}`}>
+            <Toggle on={compose.replyOn} onChange={compose.setReplyOn} label={<><Icon name="zap" className="text-lg text-brand-600" /> رد تلقائي على تعليقات هذا المنشور</>} />
+            <p className="faint mt-2 text-xs">يبدأ الرد من لحظة نشر المنشور، دون أن ترجع لإعداده.</p>
+          </section>}
+        </> : <Section n={1} title={isTikTok ? "اختر الحساب والفيديو" : "اختر الحساب والمنشور"}>
           {editing ? (
             <div className="flex items-center gap-2 text-sm font-bold"><PlatformIcon platform={platform} /> {initial!.pageName}</div>
           ) : (
@@ -179,7 +199,9 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
             <input className="input" placeholder="مثال: عرض الفساتين - رمضان" value={name} onChange={(e) => setName(e.target.value)} />
             <p className="faint mt-1 text-xs">يسهّل عليك إيجاد المنشور بالبحث في قائمة المنشورات.</p>
           </div>
-        </Section>
+        </Section>}
+
+        {showReply && <>
 
         {ai && <section className={`card border-2 ${aiMode ? "border-brand-500" : "border-dashed"}`}>
           <Toggle on={aiMode} onChange={setAiMode} label={<><Icon name="bot" className="text-lg text-brand-600" /> الرد الذكي بالذكاء الاصطناعي</>} />
@@ -191,7 +213,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
           </p>
         </section>}
 
-        <Section n={2} title={aiMode ? "الرد العلني الاحتياطي" : "الرد العلني على التعليق"}>
+        <Section n={2 + n0} title={aiMode ? "الرد العلني الاحتياطي" : "الرد العلني على التعليق"}>
           <Toggle on={publicReply} onChange={setPublicReply} label="الرد على التعليق في المنشور" />
           {publicReply && (
             <div className="mt-4 space-y-2">
@@ -215,7 +237,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
           )}
         </Section>
 
-        <Section n={3} title={aiMode ? "الرسالة الخاصة الاحتياطية" : "الرسالة الخاصة (تصل لبريد الرسائل)"}>
+        <Section n={3 + n0} title={aiMode ? "الرسالة الخاصة الاحتياطية" : "الرسالة الخاصة (تصل لبريد الرسائل)"}>
           {isTikTok ? (
             <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
               تيك توك لا يسمح حالياً للتطبيقات بإرسال رسالة خاصة لمن يعلّق في منطقتنا. <Icon name="tip" /> اكتب في الرد العلني ما يدفع الزبون للتواصل، مثل: «راسلنا على الخاص» أو «الرابط في البايو ».
@@ -255,7 +277,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
           </>}
         </Section>
 
-        <Section n={4} title="خيارات متقدمة">
+        <Section n={4 + n0} title="خيارات متقدمة">
           <div className="space-y-5">
             <div>
               <label className="label">الرد فقط إذا احتوى التعليق على (اختياري)</label>
@@ -275,13 +297,15 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
             </div>
           </div>
         </Section>
+        </>}
       </div>
 
       {/* المعاينة */}
       <div className="lg:sticky lg:top-6 lg:self-start">
         <div className="card">
-          <div className="mb-4 font-bold"><Icon name="eye" /> معاينة {aiMode && <span className="text-xs text-brand-600">(الرد الاحتياطي — الرد الذكي يختلف حسب كل تعليق)</span>}</div>
-          <div className="space-y-3 text-sm">
+          <div className="mb-4 font-bold"><Icon name="eye" /> معاينة {showReply && aiMode && <span className="text-xs text-brand-600">(الرد الاحتياطي — الرد الذكي يختلف حسب كل تعليق)</span>}</div>
+          {compose?.preview}
+          {showReply && <div className="space-y-3 text-sm">
             <div className="flex gap-2">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-300 dark:bg-slate-600"><Icon name="user" /></span>
               <div className="rounded-2xl px-3 py-2" style={{ background: "var(--surface-2)" }}><b>سارة أحمد</b><div>{keywords.split(/[,،]/)[0]?.trim() || "كم السعر؟"}</div></div>
@@ -301,10 +325,10 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
                 <div className="me-6 whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand-600 px-3 py-2 text-white">{sample(dm)}</div>
               </div>
             )}
-          </div>
+          </div>}
           {error && <div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
-          <button type="button" onClick={submit} disabled={pending || !post} className="btn-primary mt-5 w-full py-3">
-            {pending ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : <>تفعيل الرد التلقائي <Icon name="zap" /></>}
+          <button type="button" onClick={submit} disabled={pending || (compose ? !compose.ready : !post)} className="btn-primary mt-5 w-full py-3">
+            {pending ? "جارٍ الحفظ…" : compose ? compose.submitLabel : editing ? "حفظ التعديلات" : <>تفعيل الرد التلقائي <Icon name="zap" /></>}
           </button>
         </div>
       </div>

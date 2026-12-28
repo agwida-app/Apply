@@ -5,7 +5,7 @@ import { getSettings } from "./settings";
 import { pushToUser } from "./push";
 
 const DAY = 86400e3;
-const fmt = (d: Date) => new Intl.DateTimeFormat("ar-LY", { day: "numeric", month: "long" }).format(d);
+const fmt = (d: Date) => new Intl.DateTimeFormat("ar-LY", { day: "numeric", month: "long", timeZone: "Africa/Tripoli" }).format(d);
 
 export async function runRenewalReminders(now = new Date()) {
   const { renewal: s, features } = await getSettings();

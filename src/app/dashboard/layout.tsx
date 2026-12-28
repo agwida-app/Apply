@@ -31,6 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     ] },
     { section: "الردود", items: [
       { href: "/dashboard/rules", feature: "comments", label: "المنشورات والردود", icon: "comments" },
+      { href: "/dashboard/publish", feature: "publish", label: "النشر والجدولة", icon: "calendar" },
       { href: "/dashboard/whatsapp", feature: "whatsapp", label: "واتساب", icon: "whatsapp", badge: waBroken },
       { href: "/dashboard/messages", feature: "messages", label: "الرسائل التفاعلية", icon: "bag" },
       { href: "/dashboard/ai", feature: "ai", label: "الرد الذكي", icon: "bot" },

@@ -44,13 +44,27 @@ export const OAUTH_SCOPES = [
   "business_management",
 ];
 
-export function oauthUrl(state: string) {
+/** يُطلبان من زر «منح إذن النشر» فقط: إضافتهما لتسجيل الدخول توقفه إن لم يكونا مفعّلين في تطبيق Meta */
+export const PUBLISH_SCOPES = ["pages_manage_posts", "instagram_content_publish"];
+
+export function oauthUrl(state: string, extra: string[] = []) {
   const u = new URL(`https://www.facebook.com/${process.env.META_GRAPH_VERSION || "v21.0"}/dialog/oauth`);
   u.searchParams.set("client_id", process.env.META_APP_ID!);
   u.searchParams.set("redirect_uri", `${process.env.APP_URL}/api/auth/facebook/callback`);
   u.searchParams.set("state", state);
-  u.searchParams.set("scope", OAUTH_SCOPES.join(","));
+  u.searchParams.set("scope", [...OAUTH_SCOPES, ...extra].join(","));
+  if (extra.length) u.searchParams.set("auth_type", "rerequest"); // ليظهر الطلب حتى لو رفضه سابقاً
   return u.toString();
+}
+
+/** صلاحيات النشر التي لم يمنحها العميل بعد. null = تعذر الفحص */
+export async function missingPublishScopes(userToken: string, platforms: string[]): Promise<string[] | null> {
+  if (isDemoToken(userToken)) return [];
+  try {
+    const r = await graph<{ data: { permission: string; status: string }[] }>("/me/permissions", userToken);
+    const need = [platforms.includes("facebook") && PUBLISH_SCOPES[0], platforms.includes("instagram") && PUBLISH_SCOPES[1]].filter(Boolean) as string[];
+    return need.filter((s) => !r.data.some((p) => p.permission === s && p.status === "granted"));
+  } catch { return null; }
 }
 
 export async function exchangeCode(code: string) {
@@ -190,6 +204,67 @@ export async function findPostByUrl(acc: { platform: string; externalId: string;
     } catch { /* المنشور ليس لهذه الصفحة */ }
   }
   return null;
+}
+
+// ---------- النشر ----------
+/** فشل قبل خطوة النشر الأخيرة: لم يظهر شيء للناس، فإعادة المحاولة آمنة */
+export class NotPublishedError extends Error {
+  constructor(message: string, public retryable: boolean, public auth = false) { super(message); }
+}
+/** انقطع الاتصال أثناء خطوة النشر الأخيرة: قد يكون المنشور ظهر، فلا نعيد المحاولة تلقائياً */
+export class UncertainPublishError extends Error {}
+
+const TRANSIENT = [1, 2, 4, 17, 32, 613];
+const RATE_LIMIT = [4, 17, 32, 613];
+const before = async <T,>(fn: () => Promise<T>) => {
+  try { return await fn(); } catch (e) {
+    if (e instanceof MetaError) throw new NotPublishedError(e.message, e.code === undefined || TRANSIENT.includes(e.code), e.isAuthError);
+    throw new NotPublishedError(e instanceof Error ? e.message : String(e), true);
+  }
+};
+const commit = async <T,>(fn: () => Promise<T>) => {
+  try { return await fn(); } catch (e) {
+    if (e instanceof MetaError && e.code !== undefined && ![1, 2].includes(e.code)) throw new NotPublishedError(e.message, RATE_LIMIT.includes(e.code), e.isAuthError);
+    throw new UncertainPublishError(e instanceof Error ? e.message : String(e));
+  }
+};
+
+/** ينشر منشوراً ويعيد معرّفه بالشكل الذي تصل به تعليقاته في الـ Webhook */
+export async function publishPost(acc: { platform: string; externalId: string; accessToken: string }, post: { text: string; images: string[] }, wait = 2000): Promise<{ id: string; permalink: string | null }> {
+  const { accessToken: t, externalId: id } = acc;
+  if (isDemoToken(t)) return { id: `${id}_pub${Date.now()}${Math.floor(Math.random() * 1000)}`, permalink: null };
+  const permalink = (pid: string, field: string) => graph<Record<string, string>>(`/${pid}`, t, { query: { fields: field } }).then((r) => r[field] ?? null).catch(() => null);
+
+  if (acc.platform === "instagram") {
+    if (!post.images.length) throw new NotPublishedError("إنستغرام لا يقبل منشوراً بلا صورة", false);
+    const container = (body: Record<string, unknown>) => before(() => graph<{ id: string }>(`/${id}/media`, t, { method: "POST", body })).then((r) => r.id);
+    const ready = async (cid: string) => {
+      for (let i = 0; i < 12; i++) {
+        const s = await before(() => graph<{ status_code: string; status?: string }>(`/${cid}`, t, { query: { fields: "status_code,status" } }));
+        if (s.status_code === "FINISHED") return;
+        if (s.status_code === "ERROR" || s.status_code === "EXPIRED") throw new NotPublishedError(`إنستغرام رفض الصورة: ${s.status ?? s.status_code}`, false);
+        await new Promise((r) => setTimeout(r, wait));
+      }
+      throw new NotPublishedError("إنستغرام ما زال يجهّز الصورة", true);
+    };
+    let cid: string;
+    if (post.images.length === 1) cid = await container({ image_url: post.images[0], caption: post.text });
+    else {
+      const children = await Promise.all(post.images.map((u) => container({ image_url: u, is_carousel_item: true })));
+      for (const c of children) await ready(c);
+      cid = await container({ media_type: "CAROUSEL", children: children.join(","), caption: post.text });
+    }
+    await ready(cid);
+    const r = await commit(() => graph<{ id: string }>(`/${id}/media_publish`, t, { method: "POST", body: { creation_id: cid } }));
+    return { id: r.id, permalink: await permalink(r.id, "permalink") };
+  }
+
+  // فيسبوك: نرفع الصور غير منشورة ثم ننشرها مع النص في خطوة واحدة
+  const photos = await Promise.all(post.images.map((url) => before(() => graph<{ id: string }>(`/${id}/photos`, t, { method: "POST", body: { url, published: false } }))));
+  const r = await commit(() => graph<{ id: string }>(`/${id}/feed`, t, {
+    method: "POST", body: { ...(post.text ? { message: post.text } : {}), ...(photos.length ? { attached_media: photos.map((p) => ({ media_fbid: p.id })) } : {}) },
+  }));
+  return { id: r.id, permalink: await permalink(r.id, "permalink_url") };
 }
 
 // ---------- الردود ----------

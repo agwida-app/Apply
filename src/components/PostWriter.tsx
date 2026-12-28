@@ -7,7 +7,7 @@ import { generatePosts } from "@/app/dashboard/post-actions";
 type P = { id: string; name: string; price: number; oldPrice: number | null; description: string | null; options: string | null };
 const STYLES = [["libyan", "ليبي عامي"], ["fusha", "فصحى"], ["offer", "عرض وتخفيض"]] as const;
 
-export function PostWriter({ products }: { products: P[] }) {
+export function PostWriter({ products, canPublish }: { products: P[]; canPublish: boolean }) {
   const [f, setF] = useState({ product: "", price: "", oldPrice: "", options: "", details: "" });
   const [style, setStyle] = useState<"libyan" | "fusha" | "offer">("libyan");
   const [posts, setPosts] = useState<string[]>([]);
@@ -54,14 +54,15 @@ export function PostWriter({ products }: { products: P[] }) {
         ) : (
           <div className="space-y-3">
             <div className="flex items-center justify-between"><b>النسخة {i + 1} من {posts.length}</b>
-              <div className="flex gap-1"><button className="chip px-2" onClick={() => setI((i + posts.length - 1) % posts.length)}><Icon name="play" /></button><button className="chip px-2" onClick={() => setI((i + 1) % posts.length)}></button></div></div>
+              <div className="flex gap-1"><button className="chip px-2" aria-label="السابقة" onClick={() => setI((i + posts.length - 1) % posts.length)}><Icon name="right" /></button><button className="chip px-2" aria-label="التالية" onClick={() => setI((i + 1) % posts.length)}><Icon name="left" /></button></div></div>
             <p className="whitespace-pre-line rounded-xl p-3 text-sm leading-7" style={{ background: "var(--surface-2)" }}>{posts[i]}</p>
             <div className="grid grid-cols-3 gap-2">
               <button className="chip" onClick={copy}>{copied ? <><Icon name="check" /> نُسخ</> : <><Icon name="copy" /> نسخ</>}</button>
               <button className="chip" onClick={run} disabled={pending}><Icon name="refresh" /> أخرى</button>
-              <Link href="/dashboard/rules/new" className="chip chip-on text-center"><Icon name="zap" /> رد تلقائي</Link>
+              {canPublish ? <Link href="/dashboard/publish/new" onClick={() => sessionStorage.setItem("draftPost", posts[i])} className="chip chip-on text-center"><Icon name="calendar" /> نشر أو جدولة</Link>
+              : <Link href="/dashboard/rules/new" className="chip chip-on text-center"><Icon name="zap" /> رد تلقائي</Link>}
             </div>
-            <p className="faint text-xs">{ai ? "كُتب بالذكاء الاصطناعي. راجع النص قبل النشر." : "كُتب من قوالب جاهزة. فعّل الرد الذكي لنسخ أكثر تنوعاً."} بعد النشر، اضغط «رد تلقائي» واختر المنشور ليرد على من يعلّق «السعر» أو «بكم».</p>
+            <p className="faint text-xs">{ai ? "كُتب بالذكاء الاصطناعي. راجع النص قبل النشر." : "كُتب من قوالب جاهزة. فعّل الرد الذكي لنسخ أكثر تنوعاً."}</p>
           </div>
         )}
       </div>

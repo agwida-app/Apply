@@ -4,6 +4,7 @@ import { sendDailySummaries } from "@/lib/summary";
 import { adminDailySummary } from "@/lib/admin-alert";
 import { runRenewalReminders } from "@/lib/renewal";
 import { processScheduledBroadcasts } from "@/lib/broadcast";
+import { processScheduledPosts } from "@/lib/publish";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export async function GET(req: NextRequest) {
   const sent = await sendDailySummaries();
   const reminders = await runRenewalReminders().catch(() => -1);
   await processScheduledBroadcasts().catch(() => 0);
+  await processScheduledPosts().catch(() => 0);
   const admin = await adminDailySummary();
   return NextResponse.json({ sent, reminders, admin });
 }

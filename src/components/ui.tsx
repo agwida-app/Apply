@@ -100,7 +100,7 @@ export function Avatar({ src, name, size = 36 }: { src?: string | null; name: st
 }
 
 export function fmtDate(d: Date) {
-  return new Intl.DateTimeFormat("ar", { dateStyle: "medium", timeStyle: "short" }).format(d);
+  return new Intl.DateTimeFormat("ar", { dateStyle: "medium", timeStyle: "short", timeZone: "Africa/Tripoli" }).format(d);
 }
 
 export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {

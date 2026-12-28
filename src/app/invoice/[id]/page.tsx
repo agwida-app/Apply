@@ -23,7 +23,7 @@ export default async function Invoice({ params }: { params: Promise<{ id: string
   const period = p.kind === "subscription" ? `${p.months} ${p.months === 1 ? "شهر" : p.months <= 10 ? "أشهر" : "شهراً"}` : "—";
   const gross = p.amount + (p.discount ?? 0);
   const cur = p.currency === "LYD" ? "د.ل" : p.currency;
-  const date = new Intl.DateTimeFormat("ar-LY", { dateStyle: "long" }).format(p.paidAt ?? p.createdAt);
+  const date = new Intl.DateTimeFormat("ar-LY", { dateStyle: "long", timeZone: "Africa/Tripoli" }).format(p.paidAt ?? p.createdAt);
 
   return (
     <div className="min-h-screen bg-slate-100 px-3 py-6 print:bg-white print:p-0">
