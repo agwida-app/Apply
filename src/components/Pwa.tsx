@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useEffect, useState } from "react";
 
 type BIP = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: string }> };
@@ -31,8 +32,8 @@ export function InstallApp() {
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/icons/icon-192.png" alt="" className="h-12 w-12 rounded-xl" />
       <div className="min-w-0 flex-1">
-        <div className="font-bold">📲 ثبّت One Click على هاتفك</div>
-        <div className="faint text-xs">{ios ? "في سفاري: اضغط زر المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية»" : "يفتح كتطبيق من الشاشة الرئيسية، وتتابع الطلبات والتنبيهات بسرعة"}</div>
+        <div className="font-bold"><Icon name="mobile" /> ثبّت One Click على هاتفك</div>
+        <div className="faint text-xs">{ios ? <>في سفاري: اضغط زر المشاركة <Icon name="upload" /> ثم «إضافة إلى الشاشة الرئيسية»</> : "يفتح كتطبيق من الشاشة الرئيسية، وتتابع الطلبات والتنبيهات بسرعة"}</div>
       </div>
       {evt && <button className="btn-primary" onClick={async () => { await evt.prompt(); await evt.userChoice; close(); }}>تثبيت التطبيق</button>}
       <button className="faint text-xs hover:underline" onClick={close}>لاحقاً</button>

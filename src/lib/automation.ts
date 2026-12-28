@@ -2,6 +2,7 @@
  * الأتمتة: ساعات العمل ورسالة الغياب، التحويل لموظف، حماية التعليقات، ومتابعة من لم يكمل الشراء.
  * القناة (channel) = facebook | instagram | tiktok | whatsapp، و accountId = Page.id أو WhatsAppNumber.id
  */
+import { featureOn } from "./feature-gate";
 import type { User } from "@prisma/client";
 import { db } from "./db";
 import { decrypt } from "./crypto";
@@ -56,13 +57,13 @@ export const HANDOFF_REASON: Record<string, string> = { asked_human: "طلب ا�
 const CHANNEL_LABEL: Record<string, string> = { facebook: "فيسبوك", instagram: "إنستغرام", tiktok: "تيك توك", whatsapp: "واتساب" };
 
 export async function isPaused(channel: string, accountId: string, contactId: string | null | undefined) {
-  if (!contactId) return false;
+  if (!contactId || !(await featureOn("handoff"))) return false;
   return !!(await db.handoff.findFirst({ where: { channel, accountId, contactId, status: "open", pausedUntil: { gt: new Date() } }, select: { id: true } }));
 }
 
 /** يتحقق إن كانت الرسالة تحتاج موظفاً؛ إن نعم يوقف الرد الآلي لهذا الزبون وينبّه صاحب المتجر */
 export async function checkHandoff(user: User, channel: string, accountId: string, contact: { id?: string | null; name?: string | null }, text: string) {
-  if (!user.handoffEnabled || !contact.id) return null;
+  if (!user.handoffEnabled || !contact.id || !(await featureOn("handoff"))) return null;
   const reason = detectHandoff(text, parseList(user.handoffKeywords));
   if (!reason) return null;
   const h = await db.handoff.create({
@@ -123,7 +124,7 @@ export async function sendOnce(user: User, kind: "away" | "order_ask", channel: 
 
 export const DEFAULT_AWAY = "أهلاً {name} 🌙 شكراً لرسالتك! نحن خارج أوقات العمل حالياً، وسنرد عليك أول ما نفتح.";
 export async function maybeAway(user: User, channel: string, accountId: string, contact: { id: string; name?: string | null }) {
-  if (!user.awayEnabled || isOpen(parseHours(user.businessHours))) return false;
+  if (!user.awayEnabled || isOpen(parseHours(user.businessHours)) || !(await featureOn("away"))) return false;
   return sendOnce(user, "away", channel, accountId, contact, renderTemplate(user.awayMessage || DEFAULT_AWAY, { name: contact.name }), 12);
 }
 
@@ -136,7 +137,7 @@ export async function cancelFollowUps(channel: string, accountId: string, contac
 }
 
 export async function scheduleFollowUp(user: User, channel: string, accountId: string, contact: { id: string; name?: string | null }) {
-  if (!user.followUpEnabled) return;
+  if (!user.followUpEnabled || !(await featureOn("followUp"))) return;
   // Meta وواتساب يسمحان بالرد خلال 24 ساعة من آخر رسالة للزبون، فلا نتجاوز 23 ساعة
   const hours = Math.min(Math.max(user.followUpHours, 1), 23);
   await cancelFollowUps(channel, accountId, contact.id);
@@ -151,7 +152,7 @@ export async function processFollowUps(limit = 50) {
   for (const f of due) {
     const claimed = await db.followUp.updateMany({ where: { id: f.id, status: "pending" }, data: { status: "sending" } });
     if (!claimed.count) continue;
-    if (!f.user.followUpEnabled || (await isPaused(f.channel, f.accountId, f.contactId))) {
+    if (!f.user.followUpEnabled || !(await featureOn("followUp")) || (f.channel === "whatsapp" && !(await featureOn("whatsapp"))) || (await isPaused(f.channel, f.accountId, f.contactId))) {
       await db.followUp.update({ where: { id: f.id }, data: { status: "canceled" } });
       continue;
     }

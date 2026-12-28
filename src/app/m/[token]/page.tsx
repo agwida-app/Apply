@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { CopyButton } from "@/components/CopyButton";
 import { Alert, Badge, fmtDate } from "@/components/ui";
@@ -33,10 +34,10 @@ export default async function Marketer({ params, searchParams }: { params: Promi
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-6">
-      <div className="mb-4 flex items-center justify-between"><span dir="ltr" className="text-xl font-bold text-brand-600">One Click</span><Badge tone="green">🤝 لوحة المسوّق</Badge></div>
-      <h1 className="mb-4 text-2xl font-bold">أهلاً {a.name} 👋</h1>
+      <div className="mb-4 flex items-center justify-between"><span dir="ltr" className="text-xl font-bold text-brand-600">One Click</span><Badge tone="green"><Icon name="partners" /> لوحة المسوّق</Badge></div>
+      <h1 className="mb-4 text-2xl font-bold">أهلاً {a.name}</h1>
       {!a.active && <div className="mb-4"><Alert tone="red">حسابك كمسوّق موقوف حالياً. تواصل مع الإدارة.</Alert></div>}
-      {q.requested && <div className="mb-4"><Alert tone="green">✓ وصل طلب السحب، سنحوّل لك المبلغ قريباً.</Alert></div>}
+      {q.requested && <div className="mb-4"><Alert tone="green"><Icon name="check" /> وصل طلب السحب، سنحوّل لك المبلغ قريباً.</Alert></div>}
       {q.error && <div className="mb-4"><Alert tone="red">{q.error}</Alert></div>}
 
       <div className="card mb-4 bg-gradient-to-l from-brand-600 to-brand-500 text-white">
@@ -57,7 +58,7 @@ export default async function Marketer({ params, searchParams }: { params: Promi
       </div>
 
       <div className="card mb-4">
-        <div className="mb-2 font-bold">💸 سحب الأرباح</div>
+        <div className="mb-2 font-bold"><Icon name="money" /> سحب الأرباح</div>
         {pending ? <p className="text-sm">طلبك بـ {formatLyd(pending.amount)} قيد المعالجة منذ {fmtDate(pending.createdAt)}.</p>
           : balance >= s.affiliate.minPayout && balance > 0 ? (
             <form action={requestPayout} className="space-y-2">
@@ -80,7 +81,7 @@ export default async function Marketer({ params, searchParams }: { params: Promi
       {payouts.length > 0 && (
         <div className="card">
           <div className="mb-1 font-bold">طلبات السحب</div>
-          {payouts.map((p) => <div key={p.id} className="flex justify-between border-t py-2 text-sm" style={{ borderColor: "var(--border)" }}><span>{formatLyd(p.amount)} · {p.method} <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span><Badge tone={p.status === "paid" ? "green" : p.status === "rejected" ? "red" : "amber"}>{p.status === "paid" ? "✓ حُوّل" : p.status === "rejected" ? "مرفوض" : "قيد المعالجة"}</Badge></div>)}
+          {payouts.map((p) => <div key={p.id} className="flex justify-between border-t py-2 text-sm" style={{ borderColor: "var(--border)" }}><span>{formatLyd(p.amount)} · {p.method} <span className="faint text-xs">{fmtDate(p.createdAt)}</span></span><Badge tone={p.status === "paid" ? "green" : p.status === "rejected" ? "red" : "amber"}>{p.status === "paid" ? <><Icon name="check" /> حُوّل</> : p.status === "rejected" ? "مرفوض" : "قيد المعالجة"}</Badge></div>)}
         </div>
       )}
       <p className="faint mt-6 text-center text-xs">احتفظ بهذا الرابط: هو مفتاح لوحتك ولا تشاركه.</p>

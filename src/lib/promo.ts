@@ -16,14 +16,14 @@ async function paidSubscriptions(userId: string) {
 export async function checkCoupon(userId: string, plan: PlanId, raw: string): Promise<{ ok: true; applied: Applied } | { ok: false; error: string }> {
   const code = normCode(raw);
   if (!code) return { ok: false, error: "أدخل الكود" };
-  const c = await db.coupon.findUnique({ where: { code } });
+  const { features, affiliate } = await getSettings();
+  const c = features.coupons ? await db.coupon.findUnique({ where: { code } }) : null;
   if (!c || !c.active) {
     // كود مسوّق (بدون كوبون خاص به) يعطي خصم العميل الافتراضي
-    const a = await db.affiliate.findUnique({ where: { code } });
+    const a = features.affiliates ? await db.affiliate.findUnique({ where: { code } }) : null;
     if (a?.active) {
       if (await paidSubscriptions(userId)) return { ok: false, error: "كود المسوّق لأول اشتراك فقط" };
-      const s = await getSettings();
-      return { ok: true, applied: { code, percent: s.affiliate.customerDiscount, source: "affiliate" } };
+      return { ok: true, applied: { code, percent: affiliate.customerDiscount, source: "affiliate" } };
     }
     return { ok: false, error: "الكود غير صحيح" };
   }
@@ -64,7 +64,7 @@ export async function afterSubscriptionPaid(paymentId: string) {
     }
     if (affiliateId && !p.user.affiliateId) await db.user.update({ where: { id: p.userId }, data: { affiliateId } });
   }
-  if (!affiliateId) return;
+  if (!affiliateId || !(await getSettings()).features.affiliates) return;
   const a = await db.affiliate.findUnique({ where: { id: affiliateId } });
   if (!a?.active) return;
   const s = await getSettings();

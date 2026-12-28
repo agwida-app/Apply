@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { AutoRefresh } from "@/components/AutoRefresh";
 import { Avatar, Badge, DailyBars, PageHeader, TextLink, fmtDate } from "@/components/ui";
@@ -9,10 +10,10 @@ import { startOfLibyaDay } from "@/lib/summary";
 
 export const dynamic = "force-dynamic";
 
-function Kpi({ icon, label, value, hint, tone, href }: { icon: string; label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "up" | "down"; href?: string }) {
+function Kpi({ icon, label, value, hint, tone, href }: { icon: IconName; label: string; value: React.ReactNode; hint?: React.ReactNode; tone?: "up" | "down"; href?: string }) {
   const body = (
     <div className="card h-full p-4 transition hover:shadow-md">
-      <div className="muted text-xs">{icon} {label}</div>
+      <div className="muted flex items-center gap-1.5 text-xs"><Icon name={icon} className="text-sm text-brand-600 dark:text-brand-300" /> {label}</div>
       <div className="mt-1 text-2xl font-bold tabular-nums">{value}</div>
       {hint && <div className={`mt-0.5 text-xs ${tone === "up" ? "text-emerald-600" : tone === "down" ? "text-red-600" : "faint"}`}>{hint}</div>}
     </div>
@@ -93,21 +94,21 @@ export default async function AdminHome() {
 
   return (
     <div>
-      <PageHeader title="🛰 غرفة التحكم" desc="كل ما يحدث في One Click: الأموال، العملاء، الردود، وصحة النظام" action={<AutoRefresh seconds={60} />} />
+      <PageHeader icon="dashboard" title="غرفة التحكم" desc="كل ما يحدث في One Click: الأموال، العملاء، الردود، وصحة النظام" action={<AutoRefresh seconds={60} />} />
 
       {failing.length > 0 && (
         <Link href="/admin/system" className="mb-4 block rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-          ⚙️ {failing.length} إعداد ناقص قبل الإطلاق: {failing.map((c) => c.label).join("، ")} ← <b>عرض صحة النظام</b>
+          <Icon name="settings" /> {failing.length} إعداد ناقص قبل الإطلاق: {failing.map((c) => c.label).join("، ")} ← <b>عرض صحة النظام</b>
         </Link>
       )}
 
-      <h2 className="mb-2 font-bold">💰 الأموال</h2>
+      <h2 className="mb-2 font-bold"><Icon name="money" /> الأموال</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi icon="📅" label="إيرادات اليوم" value={formatLyd(revToday._sum.amount ?? 0)} href="/admin/payments" />
-        <Kpi icon="🗓" label="إيرادات الشهر" value={formatLyd(month)} hint={growth === null ? "أول شهر" : `${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth)}% عن نفس الفترة الشهر الماضي`} tone={growth === null ? undefined : growth >= 0 ? "up" : "down"} />
-        <Kpi icon="🔁" label="الدخل الشهري المتكرر" value={formatLyd(mrr)} hint={`${paidSubs} اشتراك مدفوع`} />
-        <Kpi icon="👛" label="أرصدة المحافظ" value={formatLyd(walletTotal._sum.walletBalance ?? 0)} hint="مستحقة للعملاء" href="/admin/wallets" />
-        <Kpi icon="⏳" label="تحويلات بانتظارك" value={pendingManual.length} hint={pendingManual.length ? formatLyd(pendingManual.reduce((a, p) => a + p.amount, 0)) : "لا يوجد"} tone={pendingManual.length ? "down" : undefined} href="/admin/payments" />
+        <Kpi icon="calendarDay" label="إيرادات اليوم" value={formatLyd(revToday._sum.amount ?? 0)} href="/admin/payments" />
+        <Kpi icon="calendar" label="إيرادات الشهر" value={formatLyd(month)} hint={growth === null ? "أول شهر" : `${growth >= 0 ? "▲" : "▼"} ${Math.abs(growth)}% عن نفس الفترة الشهر الماضي`} tone={growth === null ? undefined : growth >= 0 ? "up" : "down"} />
+        <Kpi icon="repeat" label="الدخل الشهري المتكرر" value={formatLyd(mrr)} hint={`${paidSubs} اشتراك مدفوع`} />
+        <Kpi icon="wallet" label="أرصدة المحافظ" value={formatLyd(walletTotal._sum.walletBalance ?? 0)} hint="مستحقة للعملاء" href="/admin/wallets" />
+        <Kpi icon="hourglass" label="تحويلات بانتظارك" value={pendingManual.length} hint={pendingManual.length ? formatLyd(pendingManual.reduce((a, p) => a + p.amount, 0)) : "لا يوجد"} tone={pendingManual.length ? "down" : undefined} href="/admin/payments" />
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="card lg:col-span-2">
@@ -116,20 +117,20 @@ export default async function AdminHome() {
         </div>
         <div className="card space-y-4">
           <div className="font-bold">مصادر الدخل هذا الشهر</div>
-          <Bar label="💳 الاشتراكات" value={src("subscription")} max={srcMax} sub={formatLyd(src("subscription"))} />
-          <Bar label="📣 تمويل المنشورات" value={src("boost")} max={srcMax} sub={formatLyd(src("boost"))} color="bg-amber-500" />
-          <Bar label="👛 شحن المحافظ" value={src("wallet")} max={srcMax} sub={formatLyd(src("wallet"))} color="bg-emerald-500" />
+          <Bar label="الاشتراكات" value={src("subscription")} max={srcMax} sub={formatLyd(src("subscription"))} />
+          <Bar label="تمويل المنشورات" value={src("boost")} max={srcMax} sub={formatLyd(src("boost"))} color="bg-amber-500" />
+          <Bar label="شحن المحافظ" value={src("wallet")} max={srcMax} sub={formatLyd(src("wallet"))} color="bg-emerald-500" />
           <p className="faint text-xs">الدفع من المحفظة لا يُحسب مرتين: يُحسب عند الشحن فقط.</p>
         </div>
       </div>
 
-      <h2 className="mb-2 mt-6 font-bold">👥 العملاء</h2>
+      <h2 className="mb-2 mt-6 font-bold"><Icon name="users" /> العملاء</h2>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi icon="👥" label="إجمالي العملاء" value={clients} hint={`+${newToday} اليوم · +${new7} هذا الأسبوع`} tone={newToday ? "up" : undefined} href="/admin/clients" />
-        <Kpi icon="✅" label="مشتركون" value={paidSubs} href="/admin/clients?f=active" />
-        <Kpi icon="🧪" label="في التجربة" value={stat("trialing")} href="/admin/clients?f=trialing" />
-        <Kpi icon="📈" label="نسبة التحويل للدفع" value={`${conv}%`} hint="من كل من سجّل" />
-        <Kpi icon="🎁" label="سجّلوا بالإحالة" value={referrals} hint={`${activeUsers.length} عميل نشط هذا الأسبوع`} />
+        <Kpi icon="users" label="إجمالي العملاء" value={clients} hint={`+${newToday} اليوم · +${new7} هذا الأسبوع`} tone={newToday ? "up" : undefined} href="/admin/clients" />
+        <Kpi icon="checkCircle" label="مشتركون" value={paidSubs} href="/admin/clients?f=active" />
+        <Kpi icon="test" label="في التجربة" value={stat("trialing")} href="/admin/clients?f=trialing" />
+        <Kpi icon="trending" label="نسبة التحويل للدفع" value={`${conv}%`} hint="من كل من سجّل" />
+        <Kpi icon="gift" label="سجّلوا بالإحالة" value={referrals} hint={`${activeUsers.length} عميل نشط هذا الأسبوع`} />
       </div>
       <div className="mt-3 grid gap-3 lg:grid-cols-3">
         <div className="card lg:col-span-2">
@@ -146,35 +147,35 @@ export default async function AdminHome() {
         </div>
       </div>
 
-      <h2 className="mb-2 mt-6 flex items-center justify-between font-bold">⚡ نشاط المنصة اليوم <TextLink href="/admin/activity">البث المباشر ←</TextLink></h2>
+      <h2 className="mb-2 mt-6 flex items-center justify-between font-bold"><span><Icon name="zap" /> نشاط المنصة اليوم</span> <TextLink href="/admin/activity">البث المباشر ←</TextLink></h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-        <Kpi icon="💬" label="تعليقات" value={act.reduce((a, x) => a + x._count._all, 0)} />
-        <Kpi icon="✅" label="ردود" value={actC("done") + actC("partial")} />
-        <Kpi icon="🟢" label="واتساب" value={waToday} />
-        <Kpi icon="🤖" label="ردود ذكية" value={aiToday} />
-        <Kpi icon="🛒" label="طلبات" value={ordersToday} hint={ordersValue._sum.total ? formatLyd(ordersValue._sum.total) : undefined} href="/admin/orders" />
-        <Kpi icon="🛡" label="مخفية" value={hiddenToday} />
-        <Kpi icon="🙋" label="تحويل لموظف" value={handoffsToday} />
-        <Kpi icon="✕" label="فشل" value={failedToday} tone={failedToday ? "down" : undefined} hint={followToday ? `🔁 ${followToday} متابعة` : undefined} href="/admin/events" />
+        <Kpi icon="chat" label="تعليقات" value={act.reduce((a, x) => a + x._count._all, 0)} />
+        <Kpi icon="checkCircle" label="ردود" value={actC("done") + actC("partial")} />
+        <Kpi icon="whatsapp" label="واتساب" value={waToday} />
+        <Kpi icon="bot" label="ردود ذكية" value={aiToday} />
+        <Kpi icon="cart" label="طلبات" value={ordersToday} hint={ordersValue._sum.total ? formatLyd(ordersValue._sum.total) : undefined} href="/admin/orders" />
+        <Kpi icon="shield" label="مخفية" value={hiddenToday} />
+        <Kpi icon="handoff" label="تحويل لموظف" value={handoffsToday} />
+        <Kpi icon="x" label="فشل" value={failedToday} tone={failedToday ? "down" : undefined} hint={followToday ? `${followToday} متابعة` : undefined} href="/admin/events" />
       </div>
 
       <div className="mt-6 grid gap-3 lg:grid-cols-2">
         <div className="card">
-          <div className="mb-3 font-bold">⚠️ يحتاج انتباهك {attention > 0 && <Badge tone="red">{attention}</Badge>}</div>
+          <div className="mb-3 font-bold"><Icon name="warning" /> يحتاج انتباهك {attention > 0 && <Badge tone="red">{attention}</Badge>}</div>
           <ul className="space-y-3 text-sm">
-            {pendingManual.map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span>💳 <b>{p.user.name}</b> حوّل {formatLyd(p.amount)} ({p.kind === "wallet" ? "شحن محفظة" : p.kind === "boost" ? "تمويل" : "اشتراك"})</span><TextLink href="/admin/payments">تأكيد</TextLink></li>)}
-            {boostsToRun.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span>📣 <b>{b.user.name}</b> دفع تمويل {b.packageName}، ينتظر الإطلاق</span><TextLink href="/admin/boosts">تنفيذ</TextLink></li>)}
-            {brokenPages.map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span>🔌 <b>{p.user.name}</b>: «{p.name}» يحتاج إعادة ربط</span><TextLink href={`/admin/clients/${p.userId}`}>عرض</TextLink></li>)}
-            {expiring.map((u) => <li key={u.id} className="flex items-center justify-between gap-2"><span>⏳ اشتراك <b>{u.name}</b> ينتهي {fmtDate(u.subscriptionEndsAt!)}</span><TextLink href={`/admin/clients/${u.id}`}>تواصل</TextLink></li>)}
-            {openErrors.map((e) => <li key={e.id} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate">🔴 {e.user?.name ?? "النظام"}: {e.message}</span><TextLink href="/admin/events">عرض</TextLink></li>)}
-            {!attention && <li className="muted">✓ كل شيء تمام، لا يوجد ما يحتاجك الآن</li>}
+            {pendingManual.map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span><Icon name="card" /> <b>{p.user.name}</b> حوّل {formatLyd(p.amount)} ({p.kind === "wallet" ? "شحن محفظة" : p.kind === "boost" ? "تمويل" : "اشتراك"})</span><TextLink href="/admin/payments">تأكيد</TextLink></li>)}
+            {boostsToRun.map((b) => <li key={b.id} className="flex items-center justify-between gap-2"><span><Icon name="megaphone" /> <b>{b.user.name}</b> دفع تمويل {b.packageName}، ينتظر الإطلاق</span><TextLink href="/admin/boosts">تنفيذ</TextLink></li>)}
+            {brokenPages.map((p) => <li key={p.id} className="flex items-center justify-between gap-2"><span><Icon name="plug" /> <b>{p.user.name}</b>: «{p.name}» يحتاج إعادة ربط</span><TextLink href={`/admin/clients/${p.userId}`}>عرض</TextLink></li>)}
+            {expiring.map((u) => <li key={u.id} className="flex items-center justify-between gap-2"><span><Icon name="hourglass" /> اشتراك <b>{u.name}</b> ينتهي {fmtDate(u.subscriptionEndsAt!)}</span><TextLink href={`/admin/clients/${u.id}`}>تواصل</TextLink></li>)}
+            {openErrors.map((e) => <li key={e.id} className="flex items-center justify-between gap-2"><span className="min-w-0 truncate"><Icon name="dotRed" /> {e.user?.name ?? "النظام"}: {e.message}</span><TextLink href="/admin/events">عرض</TextLink></li>)}
+            {!attention && <li className="muted"><Icon name="check" /> كل شيء تمام، لا يوجد ما يحتاجك الآن</li>}
           </ul>
         </div>
         <div className="card">
-          <div className="mb-3 flex items-center justify-between font-bold">🩺 صحة النظام <TextLink href="/admin/system">التفاصيل</TextLink></div>
+          <div className="mb-3 flex items-center justify-between font-bold"><span><Icon name="health" /> صحة النظام</span> <TextLink href="/admin/system">التفاصيل</TextLink></div>
           <ul className="grid gap-2 text-sm sm:grid-cols-2">
             {health.checks.map((c) => (
-              <li key={c.label} className="flex items-start gap-2"><span>{c.ok ? "🟢" : c.warn ? "🟡" : "🔴"}</span><span><b>{c.label}</b><span className="faint block text-xs">{c.detail}</span></span></li>
+              <li key={c.label} className="flex items-start gap-2"><span>{c.ok ? <Icon name="dotGreen" /> : c.warn ? <Icon name="dotAmber" /> : <Icon name="dotRed" />}</span><span><b>{c.label}</b><span className="faint block text-xs">{c.detail}</span></span></li>
             ))}
           </ul>
           <p className="faint mt-3 text-xs">آخر تعليق وصل: {health.lastWebhook ? fmtDate(health.lastWebhook) : "لم يصل شيء بعد"} · آخر رسالة واتساب: {health.lastWa ? fmtDate(health.lastWa) : "—"}</p>
@@ -183,7 +184,7 @@ export default async function AdminHome() {
 
       <div className="mt-3 grid gap-3 lg:grid-cols-2">
         <div className="card">
-          <div className="mb-3 font-bold">🏆 أنشط العملاء هذا الشهر</div>
+          <div className="mb-3 font-bold"><Icon name="trophy" /> أنشط العملاء هذا الشهر</div>
           {topClients.length === 0 ? <p className="muted text-sm">لا يوجد نشاط بعد.</p> : (
             <ol className="space-y-2">
               {topClients.map((t, i) => {
@@ -200,7 +201,7 @@ export default async function AdminHome() {
           )}
         </div>
         <div className="card">
-          <div className="mb-3 flex items-center justify-between font-bold">🆕 أحدث العملاء <TextLink href="/admin/clients">الكل</TextLink></div>
+          <div className="mb-3 flex items-center justify-between font-bold"><span><Icon name="userPlus" /> أحدث العملاء</span> <TextLink href="/admin/clients">الكل</TextLink></div>
           <ul className="grid gap-2 sm:grid-cols-2">
             {recentUsers.map((u) => (
               <li key={u.id}><Link href={`/admin/clients/${u.id}`} className="flex items-center gap-3 rounded-xl p-1.5 hover:bg-[var(--surface-2)]">

@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { notFound } from "next/navigation";
 import { PrintButton } from "@/components/PrintButton";
 import { db } from "@/lib/db";
@@ -37,7 +38,7 @@ export default async function Invoice({ params }: { params: Promise<{ id: string
         </div>
         <div className="mt-8 grid grid-cols-2 gap-4 text-sm">
           <div><div className="text-xs text-slate-500">فاتورة إلى</div><div className="font-bold">{p.user.name}</div>{p.user.phone && <div dir="ltr" className="text-right">{p.user.phone}</div>}{p.user.email && <div className="text-xs">{p.user.email}</div>}</div>
-          <div className="text-left"><div className="text-xs text-slate-500">تاريخ الدفع</div><div className="font-bold">{date}</div><div className="text-emerald-600">✓ مدفوعة · {PROVIDER_LABEL[p.provider] ?? p.provider}</div>{p.transactionId && <div className="text-[11px] text-slate-500" dir="ltr">{p.transactionId}</div>}</div>
+          <div className="text-left"><div className="text-xs text-slate-500">تاريخ الدفع</div><div className="font-bold">{date}</div><div className="text-emerald-600"><Icon name="check" /> مدفوعة · {PROVIDER_LABEL[p.provider] ?? p.provider}</div>{p.transactionId && <div className="text-[11px] text-slate-500" dir="ltr">{p.transactionId}</div>}</div>
         </div>
         <table className="mt-8 w-full text-sm">
           <thead><tr className="border-b-2 border-slate-200 text-xs text-slate-500"><th className="py-2 text-start">البيان</th><th className="text-start">المدة</th><th className="text-left">المبلغ ({cur})</th></tr></thead>

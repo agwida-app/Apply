@@ -1,8 +1,11 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import { fetchPosts, findPost, saveRule, type RuleInput } from "@/app/dashboard/actions";
 import type { Post } from "@/lib/meta";
+import { normalizeLoose } from "@/lib/text";
+import { SearchBox } from "./SearchBox";
 import { PlatformIcon } from "./ui";
 
 type PageOpt = { id: string; name: string; platform: string };
@@ -20,7 +23,7 @@ const BASE_DM_TEMPLATES = [
 ];
 const DELAYS = [[0, "فوراً"], [15, "15 ثانية"], [60, "دقيقة"], [180, "3 دقائق"], [600, "10 دقائق"]] as const;
 
-function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: React.ReactNode }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex items-center gap-3 text-sm font-bold">
       <span className={`relative h-6 w-11 rounded-full transition ${on ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-600"}`}>
@@ -42,12 +45,14 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function RuleEditor({ pages, initial, templates = [], suggest, blank = false }: {
+export function RuleEditor({ pages, initial, templates = [], suggest, blank = false, ai = true, interactive = true }: {
   pages: PageOpt[]; initial?: RuleInput & { id: string; pageName: string; platform: string }; templates?: { id: string; name: string }[];
   /** ردود جاهزة حسب نوع النشاط (القوالب) */
   suggest?: { replies: string[]; dms: string[]; keywords: string[] };
   /** «بلا قالب»: خانات فارغة دون أي نص أو اقتراح جاهز */
   blank?: boolean;
+  /** مزايا يشغّلها المدير: الرد الذكي والرسائل التفاعلية */
+  ai?: boolean; interactive?: boolean;
 }) {
   const REPLY_TEMPLATES = blank ? [] : suggest?.replies.length ? [...suggest.replies, ...BASE_REPLY_TEMPLATES] : BASE_REPLY_TEMPLATES;
   const DM_TEMPLATES = blank ? [] : suggest?.dms.length ? [...suggest.dms, ...BASE_DM_TEMPLATES] : BASE_DM_TEMPLATES;
@@ -58,6 +63,8 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [postsErr, setPostsErr] = useState<string | null>(null);
   const [url, setUrl] = useState("");
+  const [find, setFind] = useState("");
+  const shownPosts = posts?.filter((p) => normalizeLoose(p.text ?? "").includes(normalizeLoose(find)));
   const [post, setPost] = useState<Post | null>(initial ? { id: initial.postId, text: initial.postPreview ?? "", image: initial.postImage ?? null, permalink: initial.postUrl ?? null, createdAt: "" } : null);
   const [name, setName] = useState(initial?.name ?? "");
   const [publicReply, setPublicReply] = useState(initial?.publicReply ?? true);
@@ -67,8 +74,10 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
   const [keywords, setKeywords] = useState((initial?.keywords ?? suggest?.keywords ?? []).join("، "));
   const [oncePerUser, setOncePerUser] = useState(initial?.oncePerUser ?? true);
   const [delay, setDelay] = useState(initial?.delaySeconds ?? 0);
-  const [aiMode, setAiMode] = useState(initial?.aiMode ?? false);
-  const [tplId, setTplId] = useState<string>(initial?.dmTemplateId ?? "");
+  const [aiWanted, setAiMode] = useState(initial?.aiMode ?? false);
+  const aiMode = ai && aiWanted; // إيقاف الميزة لا يمسح اختيار العميل
+  const [tplWanted, setTplId] = useState<string>(initial?.dmTemplateId ?? "");
+  const tplId = interactive ? tplWanted : "";
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [searching, startSearch] = useTransition();
@@ -96,7 +105,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
     const kw = keywords.split(/[,،\n]/).map((k) => k.trim()).filter(Boolean);
     const r = await saveRule({
       id: initial?.id, pageId, postId: post.id, postUrl: post.permalink, postPreview: post.text, postImage: post.image,
-      name, publicReply, replyVariants: variants, privateReply: privateReply && !isTikTok, dmMessage: dm, keywords: kw, oncePerUser, delaySeconds: delay, aiMode, dmTemplateId: tplId || null,
+      name, publicReply, replyVariants: variants, privateReply: privateReply && !isTikTok, dmMessage: dm, keywords: kw, oncePerUser, delaySeconds: delay, aiMode: aiWanted, dmTemplateId: tplWanted || null,
     });
     if (r.error) { setError(r.error); if (r.id) router.push(`/dashboard/rules/${r.id}`); return; }
     router.push(`/dashboard/rules/${r.id}?saved=1`);
@@ -138,44 +147,49 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
                   <button type="button" onClick={search} disabled={!url || searching} className="btn-primary shrink-0">{searching ? "جارٍ البحث…" : "بحث"}</button>
                 </div>
               ) : (
+                <>
+                {!!posts?.length && <SearchBox value={find} onChange={setFind} placeholder={`ابحث في نص ${postWord}`} className="mt-3" />}
                 <div className="mt-3 grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2">
                   {posts === null && !postsErr && <p className="muted text-sm">جارٍ تحميل المنشورات…</p>}
                   {posts?.length === 0 && <p className="muted text-sm">لا توجد منشورات.</p>}
-                  {posts?.map((p) => (
+                  {!!posts?.length && !shownPosts?.length && <p className="muted text-sm">لا نتائج في آخر المنشورات. جرّب «عن طريق الرابط».</p>}
+                  {shownPosts?.map((p) => (
                     <button key={p.id} type="button" onClick={() => setPost(p)}
                       className={`flex gap-3 rounded-xl border p-2 text-start text-sm ${post?.id === p.id ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100 dark:border-brand-500 dark:bg-brand-900/30 dark:ring-brand-900/40" : ""}`}
                       style={post?.id === p.id ? undefined : { borderColor: "var(--border)" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg text-2xl" style={{ background: "var(--surface-2)" }}>📝</span>}
+                      {p.image ? <img src={p.image} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" /> : <span className="grid h-16 w-16 shrink-0 place-items-center rounded-lg text-2xl" style={{ background: "var(--surface-2)" }}><Icon name="post" /></span>}
                       <span className="line-clamp-3">{p.text || "(بدون نص)"}</span>
                     </button>
                   ))}
                 </div>
+                </>
               )}
             </>
           )}
           {post && (
             <div className="mt-4 rounded-xl border-2 border-dashed border-brand-300 p-3 text-sm dark:border-brand-700">
-              <div className="mb-1 text-xs font-bold text-brand-600">✓ {postWord} المختار</div>
+              <div className="mb-1 text-xs font-bold text-brand-600"><Icon name="check" /> {postWord} المختار</div>
               <div className="line-clamp-3">{post.text || "(بدون نص)"}</div>
               {post.permalink && <a href={post.permalink} target="_blank" rel="noreferrer" className="faint text-xs underline" dir="ltr">{post.permalink}</a>}
             </div>
           )}
           <div className="mt-4">
-            <label className="label">اسم داخلي (اختياري)</label>
+            <label className="label">اسم المنشور (يظهر لك فقط، اختياري)</label>
             <input className="input" placeholder="مثال: عرض الفساتين - رمضان" value={name} onChange={(e) => setName(e.target.value)} />
+            <p className="faint mt-1 text-xs">يسهّل عليك إيجاد المنشور بالبحث في قائمة المنشورات.</p>
           </div>
         </Section>
 
-        <section className={`card border-2 ${aiMode ? "border-brand-500" : "border-dashed"}`}>
-          <Toggle on={aiMode} onChange={setAiMode} label="🤖 الرد الذكي بالذكاء الاصطناعي" />
+        {ai && <section className={`card border-2 ${aiMode ? "border-brand-500" : "border-dashed"}`}>
+          <Toggle on={aiMode} onChange={setAiMode} label={<><Icon name="bot" className="text-lg text-brand-600" /> الرد الذكي بالذكاء الاصطناعي</>} />
           <p className="faint mt-2 text-xs">
             {aiMode
               ? "سيقرأ الذكاء الاصطناعي كل تعليق ويكتب رداً خاصاً بسؤال الزبون من معلومات متجرك. الردود التي تكتبها بالأسفل تُستخدم كاحتياط إذا انتهى الرصيد أو حدث خطأ."
               : "بدل رد ثابت للجميع، يجيب على سؤال كل زبون (السعر، المقاس، التوصيل…) من معلومات متجرك."}{" "}
             <a href="/dashboard/ai" target="_blank" className="font-bold text-brand-600 hover:underline">إعداد معلومات المتجر</a>
           </p>
-        </section>
+        </section>}
 
         <Section n={2} title={aiMode ? "الرد العلني الاحتياطي" : "الرد العلني على التعليق"}>
           <Toggle on={publicReply} onChange={setPublicReply} label="الرد على التعليق في المنشور" />
@@ -188,7 +202,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
                     <textarea rows={2} className="input" placeholder="اكتب ردك على التعليق…" value={v} onChange={(e) => setVariants(variants.map((x, j) => (j === i ? e.target.value : x)))} />
                     {isTikTok && <div className={`text-xs ${[...v].length > maxLen ? "font-bold text-red-600" : "faint"}`}>{[...v].length}/{maxLen}</div>}
                   </div>
-                  {variants.length > 1 && <button type="button" aria-label="حذف" onClick={() => setVariants(variants.filter((_, j) => j !== i))} className="btn-ghost px-3">✕</button>}
+                  {variants.length > 1 && <button type="button" aria-label="حذف" onClick={() => setVariants(variants.filter((_, j) => j !== i))} className="btn-ghost px-3"><Icon name="x" /></button>}
                 </div>
               ))}
               <div className="flex flex-wrap gap-2">
@@ -204,14 +218,14 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
         <Section n={3} title={aiMode ? "الرسالة الخاصة الاحتياطية" : "الرسالة الخاصة (تصل لبريد الرسائل)"}>
           {isTikTok ? (
             <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
-              تيك توك لا يسمح حالياً للتطبيقات بإرسال رسالة خاصة لمن يعلّق في منطقتنا. 💡 اكتب في الرد العلني ما يدفع الزبون للتواصل، مثل: «راسلنا على الخاص» أو «الرابط في البايو 👆».
+              تيك توك لا يسمح حالياً للتطبيقات بإرسال رسالة خاصة لمن يعلّق في منطقتنا. <Icon name="tip" /> اكتب في الرد العلني ما يدفع الزبون للتواصل، مثل: «راسلنا على الخاص» أو «الرابط في البايو ».
             </div>
           ) : <>
           <Toggle on={privateReply} onChange={setPrivateReply} label={platform === "instagram" ? "إرسال رسالة في Direct" : "إرسال رسالة في ماسنجر"} />
-          {privateReply && (
+          {privateReply && interactive && (
             <div className="mt-4 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setTplId("")} className={`chip ${!tplId ? "chip-on" : ""}`}>💬 رسالة نصية</button>
-              <button type="button" onClick={() => setTplId(templates[0]?.id ?? "new")} className={`chip ${tplId ? "chip-on" : ""}`}>🛍 رسالة تفاعلية (صور، منتجات، أزرار)</button>
+              <button type="button" onClick={() => setTplId("")} className={`chip ${!tplId ? "chip-on" : ""}`}><Icon name="chat" /> رسالة نصية</button>
+              <button type="button" onClick={() => setTplId(templates[0]?.id ?? "new")} className={`chip ${tplId ? "chip-on" : ""}`}><Icon name="bag" /> رسالة تفاعلية (صور، منتجات، أزرار)</button>
             </div>
           )}
           {privateReply && tplId && (
@@ -235,7 +249,7 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
                   <button key={t} type="button" onClick={() => setDm(t)} className="faint rounded-full border px-3 py-1 text-xs" style={{ borderColor: "var(--border)" }}>قالب: {t.slice(0, 25)}…</button>
                 ))}
               </div>
-              <p className="faint text-xs">ℹ️ يسمح فيسبوك برسالة خاصة واحدة فقط لكل تعليق، وخلال 7 أيام من التعليق.</p>
+              <p className="faint text-xs"><Icon name="info" /> يسمح فيسبوك برسالة خاصة واحدة فقط لكل تعليق، وخلال 7 أيام من التعليق.</p>
             </div>
           )}
           </>}
@@ -266,10 +280,10 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
       {/* المعاينة */}
       <div className="lg:sticky lg:top-6 lg:self-start">
         <div className="card">
-          <div className="mb-4 font-bold">👁 معاينة {aiMode && <span className="text-xs text-brand-600">(الرد الاحتياطي — الرد الذكي يختلف حسب كل تعليق)</span>}</div>
+          <div className="mb-4 font-bold"><Icon name="eye" /> معاينة {aiMode && <span className="text-xs text-brand-600">(الرد الاحتياطي — الرد الذكي يختلف حسب كل تعليق)</span>}</div>
           <div className="space-y-3 text-sm">
             <div className="flex gap-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-300 dark:bg-slate-600">👩</span>
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-slate-300 dark:bg-slate-600"><Icon name="user" /></span>
               <div className="rounded-2xl px-3 py-2" style={{ background: "var(--surface-2)" }}><b>سارة أحمد</b><div>{keywords.split(/[,،]/)[0]?.trim() || "كم السعر؟"}</div></div>
             </div>
             {publicReply && firstVariant && (
@@ -279,18 +293,18 @@ export function RuleEditor({ pages, initial, templates = [], suggest, blank = fa
               </div>
             )}
             {!isTikTok && privateReply && tplId && (
-              <div className="mt-4 border-t pt-4 text-center text-xs" style={{ borderColor: "var(--border)" }}>📩 رسالة تفاعلية: «{templates.find((t) => t.id === tplId)?.name}»</div>
+              <div className="mt-4 border-t pt-4 text-center text-xs" style={{ borderColor: "var(--border)" }}><Icon name="mail" /> رسالة تفاعلية: «{templates.find((t) => t.id === tplId)?.name}»</div>
             )}
             {!isTikTok && privateReply && !tplId && dm.trim() && (
               <div className="mt-4 border-t pt-4" style={{ borderColor: "var(--border)" }}>
-                <div className="faint mb-2 text-xs">📩 في {platform === "instagram" ? "Direct" : "ماسنجر"}</div>
+                <div className="faint mb-2 text-xs"><Icon name="mail" /> في {platform === "instagram" ? "Direct" : "ماسنجر"}</div>
                 <div className="me-6 whitespace-pre-wrap rounded-2xl rounded-tr-sm bg-brand-600 px-3 py-2 text-white">{sample(dm)}</div>
               </div>
             )}
           </div>
           {error && <div className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
           <button type="button" onClick={submit} disabled={pending || !post} className="btn-primary mt-5 w-full py-3">
-            {pending ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : "تفعيل الرد التلقائي ⚡"}
+            {pending ? "جارٍ الحفظ…" : editing ? "حفظ التعديلات" : <>تفعيل الرد التلقائي <Icon name="zap" /></>}
           </button>
         </div>
       </div>

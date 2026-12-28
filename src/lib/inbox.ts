@@ -1,4 +1,5 @@
 /** الرسائل الواردة في ماسنجر/إنستغرام: الضغط على الأزرار والخيارات السريعة، الطلبات، والكلمات المفتاحية */
+import { featureOn } from "./feature-gate";
 import { db } from "./db";
 import { logEvent } from "./events";
 import { afterReply, beforeReply } from "./conversation";
@@ -23,14 +24,16 @@ export async function handleMessagingEvent(platform: "facebook" | "instagram", a
   let from = 0;
   const payload = parsePayload(ev.postback?.payload ?? ev.message?.quick_reply?.payload);
   const text = ev.message?.text ?? "";
+  const messagesOn = await featureOn("messages");
   if (payload) {
+    if (!messagesOn) return;
     template = await db.messageTemplate.findFirst({ where: { id: payload.templateId, userId: page.userId } });
     from = payload.from;
   } else if (text) {
     const pre = await beforeReply(page.user, platform, page.id, contact, text);
     if (pre.stop) return;
     // نرد فقط عندما تطابق الرسالة كلمات مفتاحية حددها العميل، حتى لا نقاطع المحادثات العادية
-    const all = await db.messageTemplate.findMany({ where: { userId: page.userId, keywords: { not: "[]" } } });
+    const all = !messagesOn ? [] : await db.messageTemplate.findMany({ where: { userId: page.userId, keywords: { not: "[]" } } });
     template = all.find((t) => matchesKeywords(text, parseList(t.keywords))) ?? null;
   }
 

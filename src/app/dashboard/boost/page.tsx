@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { BoostTrust } from "@/components/BoostTrust";
 import { Alert, Badge, Empty, PageHeader, PlatformIcon, fmtDate } from "@/components/ui";
@@ -10,7 +12,7 @@ import { requireUser } from "@/lib/session";
 
 export default async function Boost({ searchParams }: { searchParams: Promise<{ page?: string; error?: string }> }) {
   const q = await searchParams;
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("boost");
   const [pages, orders, cheapest] = await Promise.all([
     db.page.findMany({ where: { userId: user.id, active: true, platform: { in: [...BOOST_PLATFORMS] } }, orderBy: { createdAt: "asc" } }),
     db.boostOrder.findMany({ where: { userId: user.id, NOT: { status: "canceled" } }, orderBy: { createdAt: "desc" }, take: 30 }),
@@ -36,7 +38,7 @@ export default async function Boost({ searchParams }: { searchParams: Promise<{ 
             {orders.map((o) => (
               <Link key={o.id} href={`/dashboard/boost/${o.id}`} className="flex items-center gap-3 py-3 hover:opacity-80">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {o.postImage ? <img src={o.postImage} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg text-xl" style={{ background: "var(--surface-2)" }}>📝</div>}
+                {o.postImage ? <img src={o.postImage} alt="" className="h-12 w-12 shrink-0 rounded-lg object-cover" /> : <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg text-xl" style={{ background: "var(--surface-2)" }}><Icon name="post" /></div>}
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{o.postText || "منشور بدون نص"}</div>
                   <div className="faint text-xs">{o.packageName} · {daysLabel(o.days)} · {formatLyd(o.amount)} · {fmtDate(o.createdAt)}</div>
@@ -74,13 +76,13 @@ export default async function Boost({ searchParams }: { searchParams: Promise<{ 
                 {posts.map((p) => (
                   <div key={p.id} className="flex flex-col overflow-hidden rounded-xl border" style={{ borderColor: "var(--border)" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {p.image ? <img src={p.image} alt="" className="aspect-video w-full object-cover" /> : <div className="grid aspect-video place-items-center text-4xl" style={{ background: "var(--surface-2)" }}>📝</div>}
+                    {p.image ? <img src={p.image} alt="" className="aspect-video w-full object-cover" /> : <div className="grid aspect-video place-items-center text-4xl" style={{ background: "var(--surface-2)" }}><Icon name="post" /></div>}
                     <div className="flex flex-1 flex-col p-3">
                       <p className="line-clamp-3 flex-1 whitespace-pre-line text-sm">{p.text || <span className="faint">بدون نص</span>}</p>
                       <div className="faint mt-2 text-xs">{fmtDate(new Date(p.createdAt))}</div>
                       {boosted.has(p.id)
-                        ? <span className="mt-3 rounded-xl py-2 text-center text-sm font-medium text-emerald-700 dark:text-emerald-300" style={{ background: "var(--surface-2)" }}>✓ عليه طلب تمويل</span>
-                        : <Link href={`/dashboard/boost/new?page=${page.id}&post=${encodeURIComponent(p.id)}`} className="btn-primary mt-3 w-full">📣 موّل هذا المنشور</Link>}
+                        ? <span className="mt-3 rounded-xl py-2 text-center text-sm font-medium text-emerald-700 dark:text-emerald-300" style={{ background: "var(--surface-2)" }}><Icon name="check" /> عليه طلب تمويل</span>
+                        : <Link href={`/dashboard/boost/new?page=${page.id}&post=${encodeURIComponent(p.id)}`} className="btn-primary mt-3 w-full"><Icon name="megaphone" /> موّل هذا المنشور</Link>}
                     </div>
                   </div>
                 ))}

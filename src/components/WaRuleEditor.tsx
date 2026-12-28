@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveWaRule, type WaRuleInput } from "@/app/dashboard/whatsapp-actions";
@@ -11,7 +12,7 @@ const SAMPLES = [
 ];
 const COOLDOWNS = [[0, "كل رسالة"], [1, "ساعة"], [12, "12 ساعة"], [24, "يوم"], [168, "أسبوع"]] as const;
 
-function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
+function Switch({ on, onChange, label, hint }: { on: boolean; onChange: (v: boolean) => void; label: React.ReactNode; hint?: string }) {
   return (
     <button type="button" role="switch" aria-checked={on} onClick={() => onChange(!on)} className="flex items-start gap-3 text-start text-sm">
       <span className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full transition ${on ? "bg-brand-600" : "bg-slate-300 dark:bg-slate-600"}`}>
@@ -73,7 +74,7 @@ export function WaRuleEditor({ numberId, others, initial, aiReady }: {
         </section>
 
         <section className="card space-y-4">
-          <Switch on={aiMode} onChange={setAiMode} label="🤖 رد ذكي بالذكاء الاصطناعي"
+          <Switch on={aiMode} onChange={setAiMode} label={<><Icon name="bot" /> رد ذكي بالذكاء الاصطناعي</>}
             hint={aiReady ? "يقرأ رسالة الزبون ومعلومات متجرك ويكتب رداً يجيب عليها. النص بالأسفل يبقى احتياطاً." : "غير مفعّل على الخادم بعد."} />
           <label className="block"><span className="mb-1 block text-sm font-bold">نص الرد {aiMode && <span className="faint font-normal">(احتياطي)</span>}</span>
             <textarea className="input min-h-32" value={text} onChange={(e) => setText(e.target.value)} placeholder="اكتب الرد… استخدم {name} لاسم الزبون" /></label>
@@ -93,7 +94,7 @@ export function WaRuleEditor({ numberId, others, initial, aiReady }: {
                 <option value="">يفتح الرد…</option>
                 {others.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
               </select>
-              <button type="button" className="btn-ghost px-3" onClick={() => setButtons(buttons.filter((_, j) => j !== i))}>✕</button>
+              <button type="button" className="btn-ghost px-3" onClick={() => setButtons(buttons.filter((_, j) => j !== i))}><Icon name="x" /></button>
             </div>
           ))}
           {buttons.length < 3 && (others.length
@@ -115,9 +116,9 @@ export function WaRuleEditor({ numberId, others, initial, aiReady }: {
           <div className="ms-auto max-w-[85%] overflow-hidden rounded-xl rounded-tl-none bg-[#d9fdd3] text-sm text-slate-900 shadow-sm">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {imageUrl && <img src={imageUrl} alt="" className="max-h-48 w-full object-cover" />}
-            <div className="whitespace-pre-wrap px-3 py-2">{aiMode ? "🤖 رد يكتبه الذكاء الاصطناعي حسب سؤال الزبون" : preview || "…"}</div>
+            <div className="whitespace-pre-wrap px-3 py-2">{aiMode ? <><Icon name="bot" /> رد يكتبه الذكاء الاصطناعي حسب سؤال الزبون</> : preview || "…"}</div>
             {buttons.filter((b) => b.title.trim()).map((b, i) => (
-              <div key={i} className="border-t border-black/10 py-2 text-center font-semibold text-[#027eb5]">↩ {b.title}</div>
+              <div key={i} className="border-t border-black/10 py-2 text-center font-semibold text-[#027eb5]"><Icon name="reply" /> {b.title}</div>
             ))}
           </div>
         </div>

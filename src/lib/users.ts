@@ -2,6 +2,7 @@ import { db } from "./db";
 import { encrypt } from "./crypto";
 import { cookies } from "next/headers";
 import { logEvent } from "./events";
+import { featureFlags } from "./feature-gate";
 import { referredBonusDays } from "./referral";
 
 /** إنشاء/تحديث العميل بعد تسجيل الدخول بفيسبوك */
@@ -14,9 +15,10 @@ export async function upsertUserFromFacebook(me: { id: string; name: string; ema
     });
   }
   // رابط إحالة: /r/CODE يحفظ الرمز في كوكي حتى التسجيل
-  const ref = (await cookies()).get("ref")?.value?.toUpperCase();
+  const on = await featureFlags();
+  const ref = !on.referral ? undefined : (await cookies()).get("ref")?.value?.toUpperCase();
   const referrer = ref && /^[A-Z0-9]{6}$/.test(ref) ? await db.user.findUnique({ where: { referralCode: ref }, select: { id: true } }) : null;
-  const affCode = (await cookies()).get("aff")?.value?.toUpperCase();
+  const affCode = !on.affiliates ? undefined : (await cookies()).get("aff")?.value?.toUpperCase();
   const affiliate = affCode && /^[A-Z0-9_-]{2,30}$/.test(affCode) ? await db.affiliate.findUnique({ where: { code: affCode }, select: { id: true, active: true } }) : null;
   const trialDays = Number(process.env.TRIAL_DAYS ?? 0) + (referrer ? await referredBonusDays() : 0);
   const user = await db.user.create({

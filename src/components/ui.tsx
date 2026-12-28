@@ -1,11 +1,15 @@
+import { Icon, IconTile, type IconName } from "@/components/Icon";
 import Link from "next/link";
 
-export function PageHeader({ title, desc, action }: { title: string; desc?: string; action?: React.ReactNode }) {
+export function PageHeader({ icon, title, desc, action }: { icon?: IconName; title: string; desc?: string; action?: React.ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 className="text-2xl font-bold">{title}</h1>
-        {desc && <p className="muted mt-1 text-sm">{desc}</p>}
+      <div className="flex min-w-0 items-start gap-3">
+        {icon && <IconTile name={icon} size="lg" />}
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold">{title}</h1>
+          {desc && <p className="muted mt-1 text-sm">{desc}</p>}
+        </div>
       </div>
       {action}
     </div>
@@ -34,13 +38,13 @@ export function Badge({ tone = "gray", children }: { tone?: keyof typeof TONES; 
 }
 
 export const LOG_STATUS: Record<string, { label: string; tone: keyof typeof TONES }> = {
-  done: { label: "✓ تم الرد", tone: "green" },
-  partial: { label: "◐ جزئي", tone: "amber" },
-  failed: { label: "✕ فشل", tone: "red" },
-  pending: { label: "⏱ مجدول", tone: "blue" },
-  processing: { label: "… جارٍ", tone: "blue" },
-  skipped: { label: "– تم التجاهل", tone: "gray" },
-  hidden: { label: "🛡 أُخفي", tone: "red" },
+  done: { label: "تم الرد", tone: "green" },
+  partial: { label: "جزئي", tone: "amber" },
+  failed: { label: "فشل", tone: "red" },
+  pending: { label: "مجدول", tone: "blue" },
+  processing: { label: "جارٍ", tone: "blue" },
+  skipped: { label: "تم التجاهل", tone: "gray" },
+  hidden: { label: "أُخفي", tone: "red" },
 };
 
 export const SKIP_REASON: Record<string, string> = {
@@ -49,6 +53,7 @@ export const SKIP_REASON: Record<string, string> = {
   subscription_inactive: "الاشتراك غير نشط",
   quota_exceeded: "تجاوز الحد الشهري",
   account_suspended: "الحساب موقوف",
+  feature_off: "الميزة متوقفة حالياً",
   rule_deleted: "تم حذف القاعدة",
   ai_skipped: "الذكاء الاصطناعي اعتبره سبام/إساءة",
   handoff: "حُوّل لموظف (طلب شخصاً أو غاضب)",
@@ -62,7 +67,7 @@ export const SKIP_REASON: Record<string, string> = {
 export function Empty({ title, desc, action }: { title: string; desc?: string; action?: React.ReactNode }) {
   return (
     <div className="card flex flex-col items-center py-12 text-center">
-      <div className="mb-3 text-4xl">💬</div>
+      <div className="mb-3"><IconTile name="chat" size="lg" /></div>
       <div className="text-lg font-bold">{title}</div>
       {desc && <p className="muted mt-1 max-w-md text-sm">{desc}</p>}
       {action && <div className="mt-5">{action}</div>}
@@ -81,10 +86,10 @@ export function Alert({ tone = "amber", children }: { tone?: "amber" | "red" | "
 }
 
 export function PlatformIcon({ platform }: { platform: string }) {
-  if (platform === "tiktok") return <span title="تيك توك" className="inline-grid h-6 w-6 place-items-center rounded-md bg-black text-xs font-bold text-white ring-1 ring-white/20">♪</span>;
+  if (platform === "tiktok") return <span title="تيك توك" className="inline-grid h-6 w-6 place-items-center rounded-md bg-black text-sm text-white ring-1 ring-white/20"><Icon name="tiktok" /></span>;
   return platform === "instagram"
-    ? <span title="إنستغرام" className="inline-grid h-6 w-6 place-items-center rounded-md bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 text-xs font-bold text-white">IG</span>
-    : <span title="فيسبوك" className="inline-grid h-6 w-6 place-items-center rounded-md bg-[#1877f2] text-xs font-bold text-white">f</span>;
+    ? <span title="إنستغرام" className="inline-grid h-6 w-6 place-items-center rounded-md bg-gradient-to-br from-amber-400 via-pink-500 to-purple-600 text-sm text-white"><Icon name="instagram" /></span>
+    : <span title="فيسبوك" className="inline-grid h-6 w-6 place-items-center rounded-md bg-[#1877f2] text-base text-white"><Icon name="facebook" /></span>;
 }
 
 export function Avatar({ src, name, size = 36 }: { src?: string | null; name: string; size?: number }) {

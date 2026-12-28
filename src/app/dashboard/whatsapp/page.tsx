@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Alert, Badge, Empty, fmtDate, PageHeader, TextLink } from "@/components/ui";
 import { WaConnect } from "@/components/WaConnect";
@@ -12,7 +14,7 @@ import { waConfigured } from "@/lib/whatsapp";
 import { connectDemoWhatsApp, deleteWaRule, removeWhatsApp, simulateWaMessage, toggleWaRule, toggleWhatsApp } from "../whatsapp-actions";
 
 const WA_STATUS: Record<string, { label: string; tone: "green" | "red" | "gray" | "blue" }> = {
-  done: { label: "✓ تم الرد", tone: "green" }, failed: { label: "✕ فشل", tone: "red" },
+  done: { label: "تم الرد", tone: "green" }, failed: { label: "فشل", tone: "red" },
   skipped: { label: "– بدون رد", tone: "gray" }, processing: { label: "… جارٍ", tone: "blue" },
 };
 const WA_SKIP: Record<string, string> = {
@@ -23,7 +25,7 @@ const WA_SKIP: Record<string, string> = {
 };
 
 export default async function WhatsApp() {
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("whatsapp");
   const numbers = await db.whatsAppNumber.findMany({
     where: { userId: user.id }, orderBy: { createdAt: "asc" },
     include: { rules: { orderBy: [{ isDefault: "desc" }, { createdAt: "asc" }] } },
@@ -52,8 +54,8 @@ export default async function WhatsApp() {
                 <div className="font-bold" dir="ltr" style={{ textAlign: "right" }}>{n.displayPhone}</div>
                 <div className="faint text-xs">{n.verifiedName ?? "—"} · {n.rules.length} رد</div>
               </div>
-              {n.health === "error" ? <Badge tone="red">⚠ يحتاج إعادة ربط</Badge> : n.active ? <Badge tone="green">● يعمل</Badge> : <Badge>متوقف</Badge>}
-              <form action={toggleWhatsApp}><input type="hidden" name="id" value={n.id} /><button className="btn-ghost py-2 text-xs">{n.active ? "⏸ إيقاف" : "▶ تشغيل"}</button></form>
+              {n.health === "error" ? <Badge tone="red"><Icon name="warning" /> يحتاج إعادة ربط</Badge> : n.active ? <Badge tone="green"><Icon name="dotGreen" /> يعمل</Badge> : <Badge>متوقف</Badge>}
+              <form action={toggleWhatsApp}><input type="hidden" name="id" value={n.id} /><button className="btn-ghost py-2 text-xs">{n.active ? <><Icon name="pause" /> إيقاف</> : <><Icon name="play" /> تشغيل</>}</button></form>
               <form action={removeWhatsApp}><input type="hidden" name="id" value={n.id} /><button className="py-2 text-xs font-bold text-red-600 hover:underline">فصل الرقم</button></form>
             </div>
             {n.health === "error" && <Alert tone="red">{n.lastError}</Alert>}
@@ -74,12 +76,12 @@ export default async function WhatsApp() {
                       <div className="flex items-start gap-2">
                         <Link href={`/dashboard/whatsapp/rules/${r.id}`} className="min-w-0 flex-1 font-semibold hover:underline">{r.name}</Link>
                         {r.isDefault && <Badge tone="blue">افتراضي</Badge>}
-                        {r.aiMode && <Badge tone="blue">🤖</Badge>}
+                        {r.aiMode && <Badge tone="blue"><Icon name="bot" /></Badge>}
                       </div>
                       <div className="muted mt-1 line-clamp-2 text-sm">{r.replyText || "—"}</div>
                       <div className="mt-2 flex flex-wrap gap-1.5">
                         {kw.slice(0, 4).map((k) => <Badge key={k} tone="amber">{k}</Badge>)}
-                        {btns.map((b) => <Badge key={b.ruleId}>↩ {b.title}</Badge>)}
+                        {btns.map((b) => <Badge key={b.ruleId}><Icon name="reply" /> {b.title}</Badge>)}
                       </div>
                       <div className="mt-3 flex items-center gap-3 text-xs">
                         <span className="faint flex-1">أُرسل {r.sendCount.toLocaleString("ar")} مرة</span>
@@ -95,7 +97,7 @@ export default async function WhatsApp() {
             {n.phoneNumberId.startsWith("demo") && others.length > 0 && (
               <form action={simulateWaMessage} className="card mt-3 flex flex-wrap items-end gap-2" style={{ background: "var(--surface-2)" }}>
                 <input type="hidden" name="numberId" value={n.id} />
-                <div className="w-full text-sm font-bold">🧪 جرّب: أرسل رسالة كأنك زبون</div>
+                <div className="w-full text-sm font-bold"><Icon name="test" /> جرّب: أرسل رسالة كأنك زبون</div>
                 <input name="name" className="input w-40" placeholder="اسم الزبون" defaultValue="أحمد" />
                 <input name="text" className="input min-w-48 flex-1" placeholder="مثلاً: بكم السعر؟" required />
                 <label className="flex items-center gap-1 text-xs"><input type="checkbox" name="sameUser" defaultChecked /> نفس الزبون</label>
@@ -137,7 +139,7 @@ export default async function WhatsApp() {
                     <td className="max-w-64 p-3"><div className="line-clamp-3 whitespace-pre-wrap">{l.replyText ?? "—"}</div>{l.rule && <div className="faint text-xs">{l.rule.name}</div>}</td>
                     <td className="p-3">
                       <Badge tone={WA_STATUS[l.status]?.tone}>{WA_STATUS[l.status]?.label ?? l.status}</Badge>
-                      {l.aiUsed && <div className="mt-1"><Badge tone="blue">🤖 ذكي</Badge></div>}
+                      {l.aiUsed && <div className="mt-1"><Badge tone="blue"><Icon name="bot" /> ذكي</Badge></div>}
                       {l.skipReason && <div className="faint mt-1 text-xs">{WA_SKIP[l.skipReason] ?? l.skipReason}</div>}
                       {l.error && <div className="mt-1 text-xs text-red-600">{l.error}</div>}
                     </td>

@@ -1,4 +1,6 @@
 "use server";
+import { featureOn } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { syncSettings } from "@/lib/settings";
 import { aiRepliesUsed } from "@/lib/usage";
 import { revalidatePath } from "next/cache";
@@ -27,6 +29,7 @@ const tests = new Map<string, { day: string; n: number }>();
 /** تجربة الرد الذكي على تعليق تجريبي */
 export async function testAiReply(input: { businessInfo: string; tone: string; comment: string; name: string; platform: string }) {
   const user = await requireUser();
+  if (!(await featureOn("ai"))) return { error: FEATURE_OFF_MSG };
   await syncSettings();
   if (!aiAvailable()) return { error: "الرد الذكي غير مفعّل على الخادم بعد." };
   const limit = limitsFor(user).aiRepliesPerMonth;

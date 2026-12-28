@@ -1,4 +1,5 @@
 /** كاتب المنشورات: بالذكاء الاصطناعي إن كان مفعّلاً، وإلا بقوالب جاهزة بالعامية الليبية */
+import { featureOn } from "./feature-gate";
 import { aiConfigured, writePostsAi } from "./ai";
 
 export type PostInput = { product: string; price: string; oldPrice?: string; details?: string; options?: string; style: "libyan" | "fusha" | "offer"; shop?: string };
@@ -46,7 +47,7 @@ export function templatePosts(p: PostInput): string[] {
 }
 
 export async function writePosts(p: PostInput): Promise<{ posts: string[]; ai: boolean }> {
-  if (aiConfigured()) {
+  if (aiConfigured() && (await featureOn("ai"))) {
     try { const posts = await writePostsAi(p); if (posts.length) return { posts, ai: true }; } catch { /* نرجع للقوالب */ }
   }
   return { posts: templatePosts(p), ai: false };

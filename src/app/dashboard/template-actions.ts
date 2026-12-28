@@ -1,4 +1,6 @@
 "use server";
+import { featureOn } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -7,6 +9,7 @@ import { requireUser } from "@/lib/session";
 
 export async function saveTemplate(input: { id?: string; name: string; keywords: string[]; messages: unknown; quickReplies: unknown }): Promise<{ id?: string; error?: string }> {
   const user = await requireUser();
+  if (!(await featureOn("messages"))) return { error: FEATURE_OFF_MSG };
   const name = input.name.trim().slice(0, 80);
   if (!name) return { error: "اكتب اسماً للرسالة." };
   const own = await db.messageTemplate.findMany({ where: { userId: user.id }, select: { id: true } });

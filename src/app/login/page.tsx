@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { isDemoMode } from "@/lib/meta";
 import { legal } from "@/lib/legal";
@@ -22,7 +23,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         </a>
         {isDemoMode() && (
           <form action="/api/auth/demo" method="post" className="mt-3">
-            <button className="btn-ghost w-full py-3">🧪 دخول تجريبي (بدون فيسبوك)</button>
+            <button className="btn-ghost w-full py-3"><Icon name="test" /> دخول تجريبي (بدون فيسبوك)</button>
           </form>
         )}
         <p className="faint mt-6 text-xs">بالمتابعة أنت توافق على <Link href="/terms" className="underline">شروط الاستخدام</Link> و<Link href="/privacy" className="underline">سياسة الخصوصية</Link>.</p>

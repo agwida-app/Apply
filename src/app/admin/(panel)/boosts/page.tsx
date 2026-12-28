@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Badge, PageHeader, PlatformIcon, Stat, fmtDate } from "@/components/ui";
 import { BOOST_STATUS, daysLabel } from "@/lib/boost";
@@ -25,7 +26,7 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
   return (
     <div>
       <PageHeader title="تمويل المنشورات" desc="طلبات العملاء: نفّذ الإعلان من مدير إعلانات Meta ثم حدّث الحالة هنا"
-        action={<Link href="/admin/boosts/packages" className="btn-ghost">💰 الباقات والأسعار ({packages})</Link>} />
+        action={<Link href="/admin/boosts/packages" className="btn-ghost"><Icon name="money" /> الباقات والأسعار ({packages})</Link>} />
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <Stat label="بانتظار التنفيذ" value={toRun} hint="مدفوعة ولم تبدأ" />
         <Stat label="تعمل الآن" value={running} />
@@ -46,7 +47,7 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
               <div key={o.id} id={o.id} className="card scroll-mt-24">
                 <div className="flex flex-wrap items-start gap-4">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {o.postImage ? <img src={o.postImage} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: "var(--surface-2)" }}>📝</div>}
+                  {o.postImage ? <img src={o.postImage} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: "var(--surface-2)" }}><Icon name="post" /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={st?.tone}>{st?.label}</Badge>
@@ -59,7 +60,7 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
                     </div>
                     <div className="mt-1 flex items-center gap-2 text-sm"><PlatformIcon platform={o.platform} />{o.pageName}</div>
                     <p className="muted mt-1 line-clamp-2 text-sm">{o.postText || "بدون نص"}</p>
-                    {o.postPermalink && <a href={o.postPermalink} target="_blank" rel="noreferrer" className="text-xs font-bold text-brand-600 hover:underline">فتح المنشور ↗</a>}
+                    {o.postPermalink && <a href={o.postPermalink} target="_blank" rel="noreferrer" className="text-xs font-bold text-brand-600 hover:underline">فتح المنشور <Icon name="external" /></a>}
                   </div>
                   <div className="text-start sm:text-end">
                     <div className="text-lg font-bold">{formatLyd(o.amount)}</div>
@@ -74,15 +75,15 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
                     <input type="hidden" name="id" value={o.id} />
                     <div className="min-w-[14rem] flex-1"><label className="label">ملاحظة للعميل</label><input name="adminNote" className="input" defaultValue={o.adminNote ?? ""} placeholder="مثال: الإعلان يعمل في طرابلس، 18-45 سنة" /></div>
                     <button formAction={saveBoostNote} className="btn-ghost">حفظ الملاحظة</button>
-                    {o.status === "paid" && <button formAction={startBoost} className="btn-primary">🚀 بدأ الإعلان</button>}
-                    {o.status === "running" && <button formAction={completeBoost} className="btn-primary">✓ انتهى</button>}
+                    {o.status === "paid" && <button formAction={startBoost} className="btn-primary"><Icon name="rocket" /> بدأ الإعلان</button>}
+                    {o.status === "running" && <button formAction={completeBoost} className="btn-primary"><Icon name="check" /> انتهى</button>}
                     {(o.status === "paid" || o.status === "awaiting_payment") && <button formAction={rejectBoost} className="btn-ghost text-red-600">رفض</button>}
                   </form>
                 )}
                 {(o.status === "running" || o.status === "completed") && (
                   <form action={saveBoostResults} className="mt-3 border-t pt-3" style={{ borderColor: "var(--border)" }}>
                     <input type="hidden" name="id" value={o.id} />
-                    <div className="mb-2 text-sm font-bold">📊 تقرير النتائج للعميل <span className="faint text-xs font-normal">(من مدير الإعلانات)</span></div>
+                    <div className="mb-2 text-sm font-bold"><Icon name="chart" /> تقرير النتائج للعميل <span className="faint text-xs font-normal">(من مدير الإعلانات)</span></div>
                     <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
                       {([["resultReach", "الوصول", o.resultReach], ["resultImpressions", "مرات الظهور", o.resultImpressions], ["resultEngagements", "التفاعل", o.resultEngagements], ["resultMessages", "الرسائل", o.resultMessages], ["resultClicks", "النقرات", o.resultClicks]] as const).map(([k, l, v]) => (
                         <div key={k}><label className="label text-xs">{l}</label><input name={k} className="input" dir="ltr" inputMode="numeric" defaultValue={v ?? ""} /></div>
@@ -100,7 +101,7 @@ export default async function Boosts({ searchParams }: { searchParams: Promise<{
           })}
         </div>
       )}
-      <p className="faint mt-4 text-xs">💡 لتمويل منشور صفحة العميل من حسابك الإعلاني، يجب أن يمنح العميل نشاطك التجاري صلاحية «معلن» على صفحته (أو تتواصل معه ليضيفك). عند رفض طلب مدفوع، أعد المبلغ للعميل يدوياً.</p>
+      <p className="faint mt-4 text-xs"><Icon name="tip" /> لتمويل منشور صفحة العميل من حسابك الإعلاني، يجب أن يمنح العميل نشاطك التجاري صلاحية «معلن» على صفحته (أو تتواصل معه ليضيفك). عند رفض طلب مدفوع، أعد المبلغ للعميل يدوياً.</p>
     </div>
   );
 }

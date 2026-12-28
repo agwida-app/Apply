@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Shell } from "@/components/Shell";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/session";
@@ -17,23 +18,24 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <Shell brand={`${legal().appEn} · الإدارة`}
       nav={[
-        { href: "/admin", label: "غرفة التحكم", icon: "🛰" },
-        { href: "/admin/activity", label: "البث المباشر", icon: "📡" },
-        { href: "/admin/clients", label: "العملاء", icon: "👥", section: "العملاء والأموال" },
-        { href: "/admin/payments", label: "المدفوعات", icon: "💰", badge: pendingPayments },
-        { href: "/admin/wallets", label: "المحافظ", icon: "👛" },
-        { href: "/admin/boosts", label: "تمويل المنشورات", icon: "📣", badge: boostsToRun },
-        { href: "/admin/orders", label: "طلبات المتاجر", icon: "🛒", badge: newOrders },
-        { href: "/admin/broadcasts", label: "إشعارات وعروض", icon: "📢", section: "النمو" },
-        { href: "/admin/coupons", label: "الكوبونات", icon: "🏷" },
-        { href: "/admin/affiliates", label: "المسوّقون", icon: "🤝", badge: payoutRequests },
-        { href: "/admin/settings", label: "الأسعار والنسب", icon: "⚙️" },
-        { href: "/admin/system", label: "صحة النظام", icon: "🩺", section: "التشغيل" },
-        { href: "/admin/events", label: "المشاكل والتنبيهات", icon: "🚨", badge: errors },
-        { href: "/admin/tickets", label: "رسائل الدعم", icon: "✉️", badge: tickets },
-        { href: "/admin/alerts", label: "تنبيهات واتساب", icon: "🔔" },
+        { href: "/admin", label: "غرفة التحكم", icon: "dashboard" },
+        { href: "/admin/activity", label: "البث المباشر", icon: "live" },
+        { href: "/admin/features", label: "تشغيل المزايا", icon: "toggles", section: "التحكم" },
+        { href: "/admin/settings", label: "الأسعار والنسب", icon: "percent" },
+        { href: "/admin/broadcasts", label: "العروض والإشعارات", icon: "send" },
+        { href: "/admin/coupons", label: "كوبونات الخصم", icon: "tag" },
+        { href: "/admin/affiliates", label: "المسوّقون", icon: "partners", badge: payoutRequests },
+        { href: "/admin/clients", label: "العملاء", icon: "users", section: "العملاء والأموال" },
+        { href: "/admin/payments", label: "المدفوعات", icon: "money", badge: pendingPayments },
+        { href: "/admin/wallets", label: "المحافظ", icon: "wallet" },
+        { href: "/admin/boosts", label: "تمويل المنشورات", icon: "megaphone", badge: boostsToRun },
+        { href: "/admin/orders", label: "طلبات المتاجر", icon: "cart", badge: newOrders },
+        { href: "/admin/system", label: "صحة النظام", icon: "health", section: "التشغيل" },
+        { href: "/admin/events", label: "المشاكل والتنبيهات", icon: "warning", badge: errors },
+        { href: "/admin/tickets", label: "رسائل الدعم", icon: "mail", badge: tickets },
+        { href: "/admin/alerts", label: "تنبيهات واتساب", icon: "bell" },
       ]}
-      user={<form action={adminLogout} className="flex items-center justify-between text-sm"><span className="font-bold">👑 المدير</span><button className="faint text-xs hover:underline">خروج</button></form>}>
+      user={<form action={adminLogout} className="flex items-center justify-between text-sm"><span className="font-bold"><Icon name="crown" /> المدير</span><button className="faint text-xs hover:underline">خروج</button></form>}>
       {children}
     </Shell>
   );

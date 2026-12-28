@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { TemplateEditor } from "@/components/TemplateEditor";
@@ -10,7 +12,7 @@ import { deleteTemplate } from "../../template-actions";
 
 export default async function EditTemplate({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("messages");
   const [t, others, page] = await Promise.all([
     db.messageTemplate.findFirst({ where: { id, userId: user.id } }),
     db.messageTemplate.findMany({ where: { userId: user.id, id: { not: id } } }),
@@ -23,7 +25,7 @@ export default async function EditTemplate({ params }: { params: Promise<{ id: s
       <TemplateEditor key={t.updatedAt.toISOString()} initial={{ ...toTemplateData(t), keywords: parseList(t.keywords) }} others={others.map(toTemplateData)} pageName={page?.name ?? "صفحتك"} />
       <form action={deleteTemplate} className="mt-8 text-center">
         <input type="hidden" name="id" value={t.id} />
-        <button className="text-sm font-medium text-rose-600 hover:underline">🗑 حذف هذه الرسالة</button>
+        <button className="text-sm font-medium text-rose-600 hover:underline"><Icon name="trash" /> حذف هذه الرسالة</button>
       </form>
     </div>
   );

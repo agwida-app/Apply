@@ -1,4 +1,5 @@
 /** إشعارات الهاتف (Web Push). مفاتيح VAPID تُنشأ تلقائياً أول مرة وتُحفظ (الخاص مشفّراً) في AppSetting. */
+import { featureOn } from "./feature-gate";
 import webpush from "web-push";
 import { db } from "./db";
 import { decrypt, encrypt } from "./crypto";
@@ -24,6 +25,7 @@ export async function vapidKeys() {
 export type PushMsg = { title: string; body?: string; url?: string; tag?: string };
 
 export async function pushToUser(userId: string, msg: PushMsg) {
+  if (!(await featureOn("push"))) return 0;
   const subs = await db.pushSub.findMany({ where: { userId } });
   if (!subs.length) return 0;
   const k = await vapidKeys();

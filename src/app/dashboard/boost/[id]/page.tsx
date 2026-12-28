@@ -1,3 +1,4 @@
+import { Icon, type IconName } from "@/components/Icon";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BoostPay } from "@/components/BoostPay";
@@ -29,7 +30,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
       <PageHeader title="طلب تمويل" desc={`رقم الطلب ${order.id.slice(-8).toUpperCase()}`} action={<Link href="/dashboard/boost" className="btn-ghost">كل الطلبات</Link>} />
       <div className="mb-4 space-y-2">
         {q.exists && <Alert tone="blue">هذا المنشور عليه طلب تمويل مفتوح بالفعل.</Alert>}
-        {q.paid && <Alert tone="green">✅ تم الدفع. فريقنا يجهّز الإعلان الآن.</Alert>}
+        {q.paid && <Alert tone="green"><Icon name="checkCircle" /> تم الدفع. فريقنا يجهّز الإعلان الآن.</Alert>}
         {q.requested && <Alert tone="amber">استلمنا إشعار التحويل، وسنؤكده بعد التحقق من وصول المبلغ.</Alert>}
         {q.pay && q.pay !== "canceled" && <Alert tone="red">لم يكتمل الدفع. يمكنك المحاولة مرة أخرى.</Alert>}
       </div>
@@ -50,7 +51,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
             ))}
           </div>
         )}
-        {order.startedAt && <p className="mt-3 text-sm">🚀 بدأ: {fmtDate(order.startedAt)}{order.endsAt && <> · ينتهي: {fmtDate(order.endsAt)}</>}</p>}
+        {order.startedAt && <p className="mt-3 text-sm"><Icon name="rocket" /> بدأ: {fmtDate(order.startedAt)}{order.endsAt && <> · ينتهي: {fmtDate(order.endsAt)}</>}</p>}
         {hasResults && <BoostReport order={order} />}
         {order.adminNote && <div className="mt-3 whitespace-pre-line rounded-xl p-3 text-sm" style={{ background: "var(--surface-2)" }}><b>ملاحظة من الفريق:</b> {order.adminNote}</div>}
       </div>
@@ -62,7 +63,7 @@ export default async function BoostOrderPage({ params, searchParams }: {
           {order.postImage && <img src={order.postImage} alt="" className="mb-3 aspect-video w-full rounded-xl object-cover" />}
           <div className="mb-1 flex items-center gap-2 text-sm font-bold"><PlatformIcon platform={order.platform} />{order.pageName}</div>
           <p className="line-clamp-6 whitespace-pre-line text-sm">{order.postText || "بدون نص"}</p>
-          {order.postPermalink && <a href={order.postPermalink} target="_blank" rel="noreferrer" className="faint mt-2 inline-block text-xs hover:underline">فتح المنشور ↗</a>}
+          {order.postPermalink && <a href={order.postPermalink} target="_blank" rel="noreferrer" className="faint mt-2 inline-block text-xs hover:underline">فتح المنشور <Icon name="external" /></a>}
           <dl className="mt-4 space-y-1 border-t pt-3 text-sm" style={{ borderColor: "var(--border)" }}>
             <div className="flex justify-between"><dt className="muted">الباقة</dt><dd className="font-bold">{order.packageName}</dd></div>
             <div className="flex justify-between"><dt className="muted">المدة</dt><dd>{daysLabel(order.days)}</dd></div>
@@ -95,29 +96,29 @@ function BoostReport({ order }: { order: { id: string; amount: number; resultRea
   const perK = order.resultReach ? (order.amount / order.resultReach) * 1000 : null;
   const perMsg = order.resultMessages ? order.amount / order.resultMessages : null;
   const stats = [
-    ["👥", "وصل إلى", order.resultReach, "شخص"],
-    ["👁", "مرات الظهور", order.resultImpressions, ""],
-    ["❤️", "تفاعل", order.resultEngagements, "إعجاب وتعليق ومشاركة"],
-    ["💬", "رسائل", order.resultMessages, "زبون راسلك"],
-    ["🔗", "نقرات", order.resultClicks, ""],
+    ["users", "وصل إلى", order.resultReach, "شخص"],
+    ["eye", "مرات الظهور", order.resultImpressions, ""],
+    ["heart", "تفاعل", order.resultEngagements, "إعجاب وتعليق ومشاركة"],
+    ["chat", "رسائل", order.resultMessages, "زبون راسلك"],
+    ["link", "نقرات", order.resultClicks, ""],
   ] as const;
   return (
     <div className="mt-4 rounded-2xl border-2 border-emerald-300 bg-emerald-50/60 p-4 dark:border-emerald-700 dark:bg-emerald-950/30">
-      <div className="mb-3 flex items-center gap-2 text-lg font-bold">📊 تقرير نتائج الإعلان</div>
+      <div className="mb-3 flex items-center gap-2 text-lg font-bold"><Icon name="chart" /> تقرير نتائج الإعلان</div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {stats.filter(([, , v]) => v != null).map(([icon, label, v, hint]) => (
           <div key={label} className="rounded-xl p-3" style={{ background: "var(--surface)" }}>
-            <div className="muted text-xs">{icon} {label}</div>
+            <div className="muted flex items-center gap-1.5 text-xs"><Icon name={icon as IconName} /> {label}</div>
             <div className="text-2xl font-bold tabular-nums">{n(v)}</div>
             {hint && <div className="faint text-[11px]">{hint}</div>}
           </div>
         ))}
       </div>
       {(perK || perMsg) && (
-        <p className="mt-3 text-sm">💡 {perK && <>كل 1,000 شخص كلّفوك <b>{perK.toFixed(2)} د.ل</b></>}{perK && perMsg && " · "}{perMsg && <>كل رسالة زبون كلّفتك <b>{perMsg.toFixed(2)} د.ل</b></>}</p>
+        <p className="mt-3 text-sm"><Icon name="tip" /> {perK && <>كل 1,000 شخص كلّفوك <b>{perK.toFixed(2)} د.ل</b></>}{perK && perMsg && " · "}{perMsg && <>كل رسالة زبون كلّفتك <b>{perMsg.toFixed(2)} د.ل</b></>}</p>
       )}
       {order.resultNote && <p className="mt-2 whitespace-pre-line text-sm"><b>رأي الفريق:</b> {order.resultNote}</p>}
-      {order.pageId && <Link href={`/dashboard/boost/new?page=${order.pageId}&post=${encodeURIComponent(order.postId)}`} className="btn-primary mt-3 inline-block">📣 موّل المنشور مرة أخرى</Link>}
+      {order.pageId && <Link href={`/dashboard/boost/new?page=${order.pageId}&post=${encodeURIComponent(order.postId)}`} className="btn-primary mt-3 inline-block"><Icon name="megaphone" /> موّل المنشور مرة أخرى</Link>}
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { featureOn } from "./feature-gate";
 import { syncSettings } from "./settings";
 /**
  * محرك الرد التلقائي في واتساب:
@@ -59,6 +60,7 @@ export async function handleWaMessage(m: WaIncoming) {
   const finish = (data: { status: string; skipReason?: string; ruleId?: string; replyText?: string; aiUsed?: boolean; error?: string }) =>
     db.waLog.update({ where: { id: logId }, data });
 
+  if (!(await featureOn("whatsapp"))) return finish({ status: "skipped", skipReason: "feature_off" });
   if (number.user.status !== "active") return finish({ status: "skipped", skipReason: "account_suspended" });
   if (!hasActiveSubscription(number.user)) return finish({ status: "skipped", skipReason: "subscription_inactive" });
   await syncSettings();
@@ -83,7 +85,7 @@ export async function handleWaMessage(m: WaIncoming) {
   let text = renderTemplate(rule.replyText, { name: m.name });
   let aiUsed = false;
   await syncSettings();
-  if (rule.aiMode && aiAvailable() && m.text.trim() && (await aiRepliesUsed(number.userId)) < limitsFor(number.user).aiRepliesPerMonth) {
+  if (rule.aiMode && aiAvailable() && (await featureOn("ai")) && m.text.trim() && (await aiRepliesUsed(number.userId)) < limitsFor(number.user).aiRepliesPerMonth) {
     try {
       const ai = await generateAiChatReply({ businessInfo: await businessContext(number.user), tone: number.user.aiTone, contactName: m.name, message: m.text });
       aiUsed = true;

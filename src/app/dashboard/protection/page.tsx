@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import { Alert, PageHeader, Stat, Switch, fmtDate } from "@/components/ui";
 import { MOD_REASON } from "@/lib/automation";
 import { db } from "@/lib/db";
@@ -7,7 +9,7 @@ import { saveProtection } from "../store-actions";
 
 export default async function Protection({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
   const q = await searchParams;
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("protection");
   const since = new Date(Date.now() - 30 * 86400e3);
   const [hidden, recent] = await Promise.all([
     db.replyLog.groupBy({ by: ["skipReason"], where: { userId: user.id, status: "hidden", createdAt: { gte: since } }, _count: { _all: true } }),
@@ -18,8 +20,8 @@ export default async function Protection({ searchParams }: { searchParams: Promi
 
   return (
     <div>
-      <PageHeader title="🛡 حماية التعليقات" desc="إخفاء تلقائي للتعليقات المسيئة، ومن ينشر رقمه أو رابط متجر آخر ليسرق زبائنك. يعمل على كل منشورات صفحاتك في فيسبوك وإنستغرام." />
-      {q.saved && <Alert tone="green">✓ تم الحفظ. الحماية تعمل على التعليقات الجديدة.</Alert>}
+      <PageHeader icon="shield" title="حماية التعليقات" desc="إخفاء تلقائي للتعليقات المسيئة، ومن ينشر رقمه أو رابط متجر آخر ليسرق زبائنك. يعمل على كل منشورات صفحاتك في فيسبوك وإنستغرام." />
+      {q.saved && <Alert tone="green"><Icon name="check" /> تم الحفظ. الحماية تعمل على التعليقات الجديدة.</Alert>}
       <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <Stat label="أُخفي خلال 30 يوماً" value={total} />
         <Stat label="إساءات" value={c("insult")} />
@@ -37,7 +39,7 @@ export default async function Protection({ searchParams }: { searchParams: Promi
             <textarea name="modBlockedWords" className="input min-h-20" defaultValue={parseList(user.modBlockedWords).join("، ")} placeholder="اسم متجر منافس، كلمة معينة… (افصل بفاصلة)" />
           </div>
           <div className="rounded-xl bg-brand-50 p-3 text-xs text-brand-900 dark:bg-brand-950/40 dark:text-brand-100">
-            💡 التعليق المخفي في فيسبوك يبقى ظاهراً لكاتبه وأصدقائه فقط، فلا يعرف أنه أُخفي ولا يعود للمشاكل. تقدر تُظهره من فيسبوك في أي وقت.
+            <Icon name="tip" /> التعليق المخفي في فيسبوك يبقى ظاهراً لكاتبه وأصدقائه فقط، فلا يعرف أنه أُخفي ولا يعود للمشاكل. تقدر تُظهره من فيسبوك في أي وقت.
           </div>
           <button className="btn-primary w-full">حفظ</button>
         </form>

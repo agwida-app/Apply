@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
+import { featureById } from "@/lib/features";
 import { logEvent } from "@/lib/events";
 import { PLANS, PlanId } from "@/lib/plans";
 import { newToken, normCode } from "@/lib/promo";
@@ -33,6 +34,17 @@ export async function savePricing(f: FormData) {
   redirect("/admin/settings?saved=1");
 }
 
+export async function toggleFeature(f: FormData) {
+  await requireAdmin();
+  const feature = featureById(str(f, "id"));
+  if (!feature) return;
+  const on = str(f, "on") === "1";
+  const { features } = await getSettings(true);
+  await saveSettings({ features: { ...features, [feature.id]: on } });
+  await logEvent("info", "admin", `${on ? "تشغيل" : "إيقاف"} ميزة «${feature.label}» لكل العملاء`);
+  revalidatePath("/", "layout");
+}
+
 export async function saveRenewal(f: FormData) {
   await requireAdmin();
   await saveSettings({ renewal: { before: f.get("before") === "on", onDay: f.get("onDay") === "on", after: f.get("after") === "on", message: str(f, "message").slice(0, 900) || DEFAULT_RENEWAL_MSG, comebackCoupon: normCode(str(f, "comebackCoupon")) } });
@@ -54,6 +66,21 @@ export async function createCoupon(f: FormData) {
   } });
   revalidatePath("/admin/coupons");
   redirect("/admin/coupons?saved=1");
+}
+
+/** الكود نفسه لا يتغير لأنه مسجّل في الدفعات السابقة */
+export async function updateCoupon(f: FormData) {
+  await requireAdmin();
+  const plans = (Object.keys(PLANS) as PlanId[]).filter((p) => f.get(`p_${p}`) === "on");
+  if (!plans.length) redirect("/admin/coupons?error=" + encodeURIComponent("اختر باقة واحدة على الأقل"));
+  const until = str(f, "until");
+  await db.coupon.updateMany({ where: { id: str(f, "id") }, data: {
+    percent: Math.round(num(f, "percent", 1, 100)), maxUses: opt(f, "maxUses", 1, 1e6), firstOnly: f.get("firstOnly") === "on",
+    plans: JSON.stringify(plans.length === Object.keys(PLANS).length ? [] : plans),
+    expiresAt: /^\d{4}-\d\d-\d\d$/.test(until) ? new Date(`${until}T23:59:59+02:00`) : null,
+  } });
+  await logEvent("info", "admin", "تعديل كوبون");
+  redirect("/admin/coupons?saved=2");
 }
 
 export async function toggleCoupon(f: FormData) {

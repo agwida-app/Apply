@@ -20,7 +20,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: Prom
   const c = (k: string) => byStatus.find((x) => x.status === k)?._count._all ?? 0;
   return (
     <div>
-      <PageHeader title="🛒 طلبات كل المتاجر" desc="الطلبات التي سجّلها One Click لعملائك من التعليقات والرسائل" />
+      <PageHeader icon="cart" title="طلبات كل المتاجر" desc="الطلبات التي سجّلها One Click لعملائك من التعليقات والرسائل" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="طلبات هذا الشهر" value={month._count._all} />
         <Stat label="قيمتها" value={formatLyd(month._sum.total ?? 0)} hint="مبيعات صنعناها لعملائك" />

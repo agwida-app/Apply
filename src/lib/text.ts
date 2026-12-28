@@ -71,3 +71,6 @@ export function parseList(json: string): string[] {
 export function pick<T>(arr: T[]): T | undefined {
   return arr[Math.floor(Math.random() * arr.length)];
 }
+
+/** إزالة الرموز التعبيرية من نص يُعرض داخل الواجهة */
+export const stripEmoji = (s: string) => s.replace(/[\p{Extended_Pictographic}\uFE0F\u200D]+ ?/gu, "").trim();

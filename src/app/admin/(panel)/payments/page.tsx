@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Badge, PageHeader, Stat, fmtDate } from "@/components/ui";
 import { PROVIDER_LABEL } from "@/lib/billing";
@@ -43,17 +44,17 @@ export default async function Payments({ searchParams }: { searchParams: Promise
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td><Link href={`/admin/clients/${p.userId}`} className="font-bold hover:underline">{p.user.name}</Link><div className="faint text-xs">{fmtDate(p.createdAt)}</div></td>
-                  <td>{p.kind === "wallet" ? <>👛 شحن محفظة</> : p.kind === "boost"
-                    ? <>📣 تمويل منشور{p.boostOrderId && <div><Link href={`/admin/boosts?t=all#${p.boostOrderId}`} className="faint text-xs hover:underline">عرض الطلب</Link></div>}</>
+                  <td>{p.kind === "wallet" ? <><Icon name="wallet" /> شحن محفظة</> : p.kind === "boost"
+                    ? <><Icon name="megaphone" /> تمويل منشور{p.boostOrderId && <div><Link href={`/admin/boosts?t=all#${p.boostOrderId}`} className="faint text-xs hover:underline">عرض الطلب</Link></div>}</>
                     : <>{PLANS[p.plan as PlanId]?.name}<div className="faint text-xs">{p.months} شهر</div></>}</td>
                   <td className="whitespace-nowrap font-bold tabular-nums">{p.currency === "LYD" ? formatLyd(p.amount) : `${p.amount} ${p.currency}`}</td>
                   <td>{PROVIDER_LABEL[p.provider] ?? p.provider}{p.mobile && <div className="faint text-xs" dir="ltr">{p.mobile}</div>}</td>
-                  <td className="text-xs" dir="ltr">{p.reference ?? p.transactionId ?? "—"}{p.status === "paid" ? <a href={`/invoice/${p.id}`} className="block text-brand-600 hover:underline">🧾 {p.invoiceNo}</a> : <div className="faint">{p.invoiceNo}</div>}</td>
+                  <td className="text-xs" dir="ltr">{p.reference ?? p.transactionId ?? "—"}{p.status === "paid" ? <a href={`/invoice/${p.id}`} className="block text-brand-600 hover:underline"><Icon name="receipt" /> {p.invoiceNo}</a> : <div className="faint">{p.invoiceNo}</div>}</td>
                   <td><Badge tone={STATUS[p.status]?.tone}>{STATUS[p.status]?.label}</Badge>{p.error && <div className="mt-1 max-w-[12rem] text-xs text-red-600">{p.error}</div>}</td>
                   <td>
                     {p.status !== "paid" && (p.provider === "manual" || p.provider === "cards") && (
                       <div className="flex flex-col gap-1">
-                        <form action={confirmPayment}><input type="hidden" name="id" value={p.id} /><button className="btn-primary w-full py-1.5 text-xs">✓ تأكيد وتفعيل</button></form>
+                        <form action={confirmPayment}><input type="hidden" name="id" value={p.id} /><button className="btn-primary w-full py-1.5 text-xs"><Icon name="check" /> تأكيد وتفعيل</button></form>
                         {p.status === "pending" && <form action={rejectPayment}><input type="hidden" name="id" value={p.id} /><button className="w-full py-1 text-xs font-bold text-red-600 hover:underline">رفض</button></form>}
                       </div>
                     )}
@@ -64,7 +65,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
           </table></div>
         )}
       </div>
-      <p className="faint mt-3 text-xs">💡 قبل تأكيد التحويل اليدوي تحقّق من وصول المبلغ في حسابك البنكي/المحفظة. يمكن أيضاً تأكيد دفعة بطاقة علقت بعد التحقق منها في لوحة Plutu.</p>
+      <p className="faint mt-3 text-xs"><Icon name="tip" /> قبل تأكيد التحويل اليدوي تحقّق من وصول المبلغ في حسابك البنكي/المحفظة. يمكن أيضاً تأكيد دفعة بطاقة علقت بعد التحقق منها في لوحة Plutu.</p>
     </div>
   );
 }

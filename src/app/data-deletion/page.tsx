@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact, LegalPage } from "@/components/LegalPage";
@@ -15,7 +16,7 @@ export default async function DataDeletion({ searchParams }: { searchParams: Pro
     <div className="card my-6 text-sm">
       {req
         ? <>رقم الطلب <b dir="ltr">{req.code}</b> · Request <b dir="ltr">{req.code}</b><br />
-            ✓ تم حذف البيانات بتاريخ {req.createdAt.toISOString().slice(0, 10)}. · Data deleted on {req.createdAt.toISOString().slice(0, 10)}.</>
+            <Icon name="check" /> تم حذف البيانات بتاريخ {req.createdAt.toISOString().slice(0, 10)}. · Data deleted on {req.createdAt.toISOString().slice(0, 10)}.</>
         : <>لم نجد طلباً بهذا الرقم. · No request found with this code.</>}
     </div>
   );

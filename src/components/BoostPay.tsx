@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { requestBoostManualPayment, startBoostPayment } from "@/app/dashboard/boost-actions";
 import { payBoostFromWallet } from "@/app/dashboard/wallet-actions";
 import { Method, PayMethods } from "./PayMethods";
@@ -7,7 +8,7 @@ import { Method, PayMethods } from "./PayMethods";
 export function BoostPay({ orderId, amount, methods, bankInfo, demo, manualPending, walletBalance }: {
   orderId: string; amount: number; methods: Method[]; bankInfo?: string; demo: boolean; manualPending: boolean; walletBalance: number;
 }) {
-  if (manualPending) return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">⏳ استلمنا إشعار التحويل، وسيتم تأكيده من الإدارة ثم يبدأ تجهيز الإعلان.</p>;
+  if (manualPending) return <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><Icon name="hourglass" /> استلمنا إشعار التحويل، وسيتم تأكيده من الإدارة ثم يبدأ تجهيز الإعلان.</p>;
   return (
     <PayMethods amount={amount} methods={methods} demo={demo} successHref={`/dashboard/boost/${orderId}?paid=1`}
       start={(m) => startBoostPayment({ orderId, ...m })}

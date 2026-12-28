@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { Badge, PageHeader, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
 import { ALERT_KINDS, AlertKind, alertSender, alertsOn, getAdminConfig } from "@/lib/admin-alert";
@@ -5,7 +6,7 @@ import { saveAdminAlerts, testAdminAlert } from "../../actions";
 
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, { label: string; tone: "green" | "red" | "gray" }> = { sent: { label: "✓ وصل", tone: "green" }, failed: { label: "✕ فشل", tone: "red" }, skipped: { label: "مؤجل", tone: "gray" } };
+const STATUS: Record<string, { label: string; tone: "green" | "red" | "gray" }> = { sent: { label: "وصل", tone: "green" }, failed: { label: "فشل", tone: "red" }, skipped: { label: "مؤجل", tone: "gray" } };
 
 export default async function AdminAlerts({ searchParams }: { searchParams: Promise<{ saved?: string; test?: string }> }) {
   const { saved, test } = await searchParams;
@@ -21,10 +22,10 @@ export default async function AdminAlerts({ searchParams }: { searchParams: Prom
 
   return (
     <div>
-      <PageHeader title="🔔 تنبيهات واتساب" desc="تصلك على هاتفك عند كل حدث مهم في One Click" />
-      {saved && <div className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">✓ تم الحفظ</div>}
-      {test === "ok" && <div className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">✓ أُرسلت رسالة تجريبية، تفقد واتساب على هاتفك.</div>}
-      {test === "fail" && <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">✕ تعذر الإرسال: {lastFail?.error ?? "راجع الإعدادات"}</div>}
+      <PageHeader icon="bell" title="تنبيهات واتساب" desc="تصلك على هاتفك عند كل حدث مهم في One Click" />
+      {saved && <div className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><Icon name="check" /> تم الحفظ</div>}
+      {test === "ok" && <div className="mb-4 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><Icon name="check" /> أُرسلت رسالة تجريبية، تفقد واتساب على هاتفك.</div>}
+      {test === "fail" && <div className="mb-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200"><Icon name="x" /> تعذر الإرسال: {lastFail?.error ?? "راجع الإعدادات"}</div>}
 
       <div className="grid gap-4 lg:grid-cols-3">
         <form action={saveAdminAlerts} className="card min-w-0 space-y-5 lg:col-span-2">
@@ -59,7 +60,7 @@ export default async function AdminAlerts({ searchParams }: { searchParams: Prom
           </div>
 
           <div>
-            <div className="mb-1 font-bold">🌙 ساعات الهدوء (اختياري)</div>
+            <div className="mb-1 font-bold"><Icon name="moon" /> ساعات الهدوء (اختياري)</div>
             <div className="flex flex-wrap items-center gap-2 text-sm">
               من
               <select name="quietFrom" defaultValue={cfg.quietFrom ?? ""} className="input !w-24"><option value="">—</option>{hours.map((h) => <option key={h} value={h}>{h}:00</option>)}</select>
@@ -91,10 +92,10 @@ export default async function AdminAlerts({ searchParams }: { searchParams: Prom
         <div className="min-w-0 space-y-4">
           <div className="card space-y-2 text-sm">
             <div className="font-bold">الحالة</div>
-            <div>{cfg.alertPhone ? "🟢" : "🔴"} رقمك: <b dir="ltr">{cfg.alertPhone ?? "غير محدد"}</b></div>
-            <div>{sender ? "🟢" : "🔴"} المُرسل: <b>{sender?.label ?? "غير محدد"}</b></div>
-            <div>{cfg.templateName ? "🟢" : "🟡"} القالب: <b dir="ltr">{cfg.templateName ?? "بدون (نافذة 24 ساعة)"}</b></div>
-            <form action={testAdminAlert}><button className="btn-ghost mt-2 w-full" disabled={!cfg.alertPhone || !sender}>📨 أرسل رسالة تجريبية</button></form>
+            <div>{cfg.alertPhone ? <Icon name="dotGreen" /> : <Icon name="dotRed" />} رقمك: <b dir="ltr">{cfg.alertPhone ?? "غير محدد"}</b></div>
+            <div>{sender ? <Icon name="dotGreen" /> : <Icon name="dotRed" />} المُرسل: <b>{sender?.label ?? "غير محدد"}</b></div>
+            <div>{cfg.templateName ? <Icon name="dotGreen" /> : <Icon name="dotAmber" />} القالب: <b dir="ltr">{cfg.templateName ?? "بدون (نافذة 24 ساعة)"}</b></div>
+            <form action={testAdminAlert}><button className="btn-ghost mt-2 w-full" disabled={!cfg.alertPhone || !sender}><Icon name="send" /> أرسل رسالة تجريبية</button></form>
           </div>
           <div className="card">
             <div className="mb-2 font-bold">آخر التنبيهات</div>

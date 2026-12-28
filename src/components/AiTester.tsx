@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { testAiReply } from "@/app/dashboard/ai-actions";
 
@@ -48,7 +49,7 @@ export function AiTester({ tones, initialInfo, initialTone, saveAction }: {
       </form>
 
       <div className="card space-y-3 lg:col-span-2 lg:self-start">
-        <div className="font-bold">🧪 جرّب الرد الذكي</div>
+        <div className="font-bold"><Icon name="test" /> جرّب الرد الذكي</div>
         <div className="grid grid-cols-3 gap-2">
           {[["facebook", "فيسبوك"], ["instagram", "إنستغرام"], ["tiktok", "تيك توك"]].map(([v, l]) => (
             <button key={v} type="button" onClick={() => setPlatform(v)} className={`rounded-lg border py-1.5 text-xs font-medium ${platform === v ? "chip-on" : ""}`} style={platform === v ? undefined : { borderColor: "var(--border)" }}>{l}</button>
@@ -56,13 +57,13 @@ export function AiTester({ tones, initialInfo, initialTone, saveAction }: {
         </div>
         <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="اسم الزبون" />
         <textarea className="input" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="تعليق الزبون" />
-        <button type="button" onClick={test} disabled={pending} className="btn-primary w-full">{pending ? "يكتب الرد…" : "🤖 اكتب الرد"}</button>
+        <button type="button" onClick={test} disabled={pending} className="btn-primary w-full">{pending ? "يكتب الرد…" : <><Icon name="bot" /> اكتب الرد</>}</button>
         {error && <div className="rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
         {res && (
           <div className="space-y-3 text-sm">
             {!res.shouldReply && <div className="rounded-xl bg-amber-50 p-3 text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">قرر الذكاء الاصطناعي عدم الرد (يبدو سبام أو إساءة).</div>}
-            {res.publicReply && <div><div className="faint mb-1 text-xs">💬 الرد العلني</div><div className="whitespace-pre-wrap rounded-2xl px-3 py-2" style={{ background: "var(--surface-2)" }}>{res.publicReply}</div></div>}
-            {res.dmMessage && <div><div className="faint mb-1 text-xs">📩 الرسالة الخاصة</div><div className="whitespace-pre-wrap rounded-2xl bg-brand-600 px-3 py-2 text-white">{res.dmMessage}</div></div>}
+            {res.publicReply && <div><div className="faint mb-1 text-xs"><Icon name="chat" /> الرد العلني</div><div className="whitespace-pre-wrap rounded-2xl px-3 py-2" style={{ background: "var(--surface-2)" }}>{res.publicReply}</div></div>}
+            {res.dmMessage && <div><div className="faint mb-1 text-xs"><Icon name="mail" /> الرسالة الخاصة</div><div className="whitespace-pre-wrap rounded-2xl bg-brand-600 px-3 py-2 text-white">{res.dmMessage}</div></div>}
             <p className="faint text-xs">التجربة تستخدم المعلومات المكتوبة حالياً، حتى قبل الحفظ.</p>
           </div>
         )}

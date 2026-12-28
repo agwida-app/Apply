@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Badge, Empty, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -6,7 +8,7 @@ import { parseList } from "@/lib/text";
 import { requireUser } from "@/lib/session";
 
 export default async function Messages() {
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("messages");
   const list = await db.messageTemplate.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { _count: { select: { rules: true } } } });
   return (
     <div>
@@ -27,10 +29,10 @@ export default async function Messages() {
                 <div className="font-semibold">{t.name}</div>
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   <Badge>{d.messages.length === 1 ? "جزء واحد" : `${d.messages.length} أجزاء`}</Badge>
-                  {cards > 0 && <Badge tone="blue">🛍 {cards === 1 ? "بطاقة" : `${cards} بطاقات`}</Badge>}
-                  {images > 0 && <Badge tone="blue">🖼 {images === 1 ? "صورة" : `${images} صور`}</Badge>}
+                  {cards > 0 && <Badge tone="blue"><Icon name="bag" /> {cards === 1 ? "بطاقة" : `${cards} بطاقات`}</Badge>}
+                  {images > 0 && <Badge tone="blue"><Icon name="image" /> {images === 1 ? "صورة" : `${images} صور`}</Badge>}
                   {d.quickReplies.length > 0 && <Badge>{d.quickReplies.length === 1 ? "خيار سريع" : `${d.quickReplies.length} خيارات`}</Badge>}
-                  {kw.length > 0 && <Badge tone="amber">🔑 {kw.slice(0, 2).join("، ")}</Badge>}
+                  {kw.length > 0 && <Badge tone="amber"><Icon name="key" /> {kw.slice(0, 2).join("، ")}</Badge>}
                 </div>
                 <div className="faint mt-3 text-xs">أُرسلت {t.sendCount.toLocaleString("ar")} مرة · مستخدمة في {t._count.rules} منشور</div>
               </Link>

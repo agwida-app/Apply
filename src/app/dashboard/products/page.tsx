@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import { Alert, Badge, PageHeader } from "@/components/ui";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -6,7 +8,7 @@ import { deleteProduct, deleteZone, saveProduct, saveZone, toggleStock } from ".
 
 export default async function Products({ searchParams }: { searchParams: Promise<{ edit?: string; saved?: string; error?: string }> }) {
   const q = await searchParams;
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("products");
   const [products, zones] = await Promise.all([
     db.product.findMany({ where: { userId: user.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }] }),
     db.deliveryZone.findMany({ where: { userId: user.id }, orderBy: { price: "asc" } }),
@@ -15,8 +17,8 @@ export default async function Products({ searchParams }: { searchParams: Promise
 
   return (
     <div>
-      <PageHeader title="📦 المنتجات والتوصيل" desc="الرد الذكي يجيب الزبائن من هذه القائمة بالسعر والمقاس والتوفر الصحيح، ويحسب التوصيل حسب المدينة" />
-      {q.saved && <Alert tone="green">✓ تم الحفظ. الرد الذكي يستخدم المعلومات الجديدة فوراً.</Alert>}
+      <PageHeader icon="package" title="المنتجات والتوصيل" desc="الرد الذكي يجيب الزبائن من هذه القائمة بالسعر والمقاس والتوفر الصحيح، ويحسب التوصيل حسب المدينة" />
+      {q.saved && <Alert tone="green"><Icon name="check" /> تم الحفظ. الرد الذكي يستخدم المعلومات الجديدة فوراً.</Alert>}
       {q.error === "invalid" && <Alert tone="red">تأكد من اسم المنتج والسعر.</Alert>}
       {q.error === "zone" && <Alert tone="red">تأكد من المدينة وسعر التوصيل.</Alert>}
       {q.error === "limit" && <Alert tone="red">وصلت للحد الأقصى (300 منتج).</Alert>}
@@ -24,13 +26,13 @@ export default async function Products({ searchParams }: { searchParams: Promise
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="lg:col-span-3">
           {products.length === 0 ? (
-            <div className="card py-10 text-center"><div className="text-4xl">📦</div><div className="mt-2 font-bold">أضف أول منتج</div><p className="muted mt-1 text-sm">مثال: «فستان سهرة أحمر — 120 د.ل — S, M, L»</p></div>
+            <div className="card py-10 text-center"><div className="text-4xl"><Icon name="package" /></div><div className="mt-2 font-bold">أضف أول منتج</div><p className="muted mt-1 text-sm">مثال: «فستان سهرة أحمر — 120 د.ل — S, M, L»</p></div>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2">
               {products.map((p) => (
                 <div key={p.id} className={`card flex gap-3 p-3 ${p.inStock ? "" : "opacity-60"}`}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: "var(--surface-2)" }}>🛍</div>}
+                  {p.imageUrl ? <img src={p.imageUrl} alt="" className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <div className="grid h-20 w-20 shrink-0 place-items-center rounded-xl text-2xl" style={{ background: "var(--surface-2)" }}><Icon name="bag" /></div>}
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-bold">{p.name}</div>
                     <div className="mt-0.5"><b className="text-brand-600">{fmtPrice(p.price)}</b>{p.oldPrice && <s className="faint ms-2 text-xs">{fmtPrice(p.oldPrice)}</s>}</div>
@@ -64,7 +66,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
       </div>
 
       <section id="delivery" className="card mt-6 scroll-mt-20">
-        <div className="mb-1 font-bold">🚚 أسعار التوصيل حسب المدينة</div>
+        <div className="mb-1 font-bold"><Icon name="truck" /> أسعار التوصيل حسب المدينة</div>
         <p className="faint mb-4 text-sm">عندما يسأل الزبون «بكم التوصيل لبنغازي؟» يرد الذكاء الاصطناعي بالسعر الصحيح، ويُضاف سعر التوصيل تلقائياً للطلب.</p>
         <div className="grid gap-4 lg:grid-cols-2">
           <div>
@@ -72,7 +74,7 @@ export default async function Products({ searchParams }: { searchParams: Promise
               <ul className="divide-y text-sm" style={{ borderColor: "var(--border)" }}>
                 {zones.map((z) => (
                   <li key={z.id} className="flex items-center justify-between gap-2 py-2" style={{ borderColor: "var(--border)" }}>
-                    <span className="font-semibold">📍 {z.city}</span>
+                    <span className="font-semibold"><Icon name="pin" /> {z.city}</span>
                     <span className="flex items-center gap-3"><b>{fmtPrice(z.price)}</b>{z.days && <span className="faint text-xs">{z.days}</span>}
                       <form action={deleteZone}><input type="hidden" name="id" value={z.id} /><button className="text-xs text-red-600 hover:underline">حذف</button></form></span>
                   </li>

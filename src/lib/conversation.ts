@@ -1,3 +1,4 @@
+import { featureOn } from "./feature-gate";
 import { syncSettings } from "./settings";
 /**
  * خطوات مشتركة لكل رسالة نصية يرسلها زبون (ماسنجر، إنستغرام، واتساب) قبل الردود العادية:
@@ -22,10 +23,10 @@ export async function beforeReply(user: User, channel: string, accountId: string
   if (await isPaused(channel, accountId, contact.id)) return { stop: true, reason: "paused" };
   if (await checkHandoff(user, channel, accountId, contact, text)) return { stop: true, reason: "handoff" };
 
-  if (user.orderCapture && text.trim() && looksLikeOrder(text)) {
+  if (user.orderCapture && text.trim() && looksLikeOrder(text) && (await featureOn("orders"))) {
     let draft: OrderDraft = await extractOrderHeuristic(user.id, text);
     await syncSettings();
-    if (aiConfigured() && (await aiRepliesUsed(user.id)) < limitsFor(user).aiRepliesPerMonth) {
+    if (aiConfigured() && (await featureOn("ai")) && (await aiRepliesUsed(user.id)) < limitsFor(user).aiRepliesPerMonth) {
       try {
         const ai = await extractOrderAi(await businessContext(user), text);
         draft = { name: ai.name ?? draft.name, phone: ai.phone ?? draft.phone, city: ai.city ?? draft.city, address: ai.address ?? draft.address, items: ai.items ?? draft.items };

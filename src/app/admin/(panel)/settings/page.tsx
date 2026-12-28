@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon, IconTile } from "@/components/Icon";
 import { Alert, PageHeader } from "@/components/ui";
 import { PLANS, PlanId } from "@/lib/plans";
 import { getSettings } from "@/lib/settings";
@@ -16,11 +18,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ex = PLANS.pro.priceLyd;
   return (
     <div>
-      <PageHeader title="⚙️ الأسعار والنسب" desc="أي تغيير يظهر فوراً في الموقع وصفحة الدفع، دون برمجة" />
-      {saved && <div className="mb-4"><Alert tone="green">✓ تم الحفظ</Alert></div>}
+      <PageHeader icon="percent" title="الأسعار والنسب" desc="أي تغيير يظهر فوراً في الموقع وصفحة الدفع، دون برمجة" />
+      {saved && <div className="mb-4"><Alert tone="green"><Icon name="check" /> تم الحفظ</Alert></div>}
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {([["/admin/coupons", "tag", "كوبونات الخصم", "أكواد ونسب خصم"], ["/admin/broadcasts", "send", "العروض", "عرض بعدّاد يصل العملاء"], ["/admin/affiliates", "partners", "نسبة كل مسوّق", "عمولة خاصة لكل واحد"], ["/admin/boosts/packages", "megaphone", "أسعار التمويل", "باقات تمويل المنشورات"]] as const).map(([href, icon, t, d]) => (
+          <Link key={href} href={href} className="card flex items-center gap-3 p-4 transition hover:shadow-soft"><IconTile name={icon} /><span><b className="block text-sm">{t}</b><span className="faint text-xs">{d}</span></span></Link>
+        ))}
+      </div>
       <form action={savePricing} className="space-y-4">
         <div className="card">
-          <div className="mb-3 font-bold">💳 الباقات</div>
+          <div className="mb-3 font-bold"><Icon name="card" /> الباقات</div>
           <div className="grid gap-3 lg:grid-cols-2">
             {(Object.keys(PLANS) as PlanId[]).map((id) => {
               const p = PLANS[id];
@@ -50,7 +57,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="card space-y-3">
-            <div className="font-bold">🎁 الإحالة (عميل يدعو عميلاً)</div>
+            <div className="font-bold"><Icon name="gift" /> الإحالة (عميل يدعو عميلاً)</div>
             <div className="grid grid-cols-2 gap-2">
               <L t="مكافأة المُحيل" hint="من أول دفعة للعميل الجديد"><Num name="refPercent" value={s.referral.percent} suffix="%" /></L>
               <L t="هدية العميل الجديد" hint="تُضاف لتجربته المجانية"><Num name="refDays" value={s.referral.bonusDays} suffix="أيام" /></L>
@@ -58,7 +65,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <div className="rounded-xl bg-brand-50 p-3 text-xs text-brand-800 dark:bg-brand-900/40 dark:text-brand-200">مثال: صديق يشترك بالاحترافية ({ex} د.ل) ← المُحيل يحصل على <b>{Math.round(ex * s.referral.percent) / 100} د.ل</b> في محفظته.</div>
           </div>
           <div className="card space-y-3">
-            <div className="font-bold">🤝 المسوّقون بالعمولة</div>
+            <div className="font-bold"><Icon name="partners" /> المسوّقون بالعمولة</div>
             <div className="grid grid-cols-2 gap-2">
               <L t="العمولة الافتراضية" hint="من كل دفعة"><Num name="affPercent" value={s.affiliate.percent} suffix="%" /></L>
               <L t="لمدة"><Num name="affMonths" value={s.affiliate.months} suffix="شهر" /></L>
@@ -72,7 +79,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </form>
 
       <form id="renewal" action={saveRenewal} className="card mt-6 space-y-3">
-        <div className="font-bold">⏰ تذكير التجديد</div>
+        <div className="font-bold"><Icon name="alarm" /> تذكير التجديد</div>
         <p className="faint text-xs">يصل العميل داخل لوحته، وعلى واتساب من رقم الشركة إن ضبطته في «تنبيهات واتساب»، وكإشعار على الهاتف.</p>
         {[["before", "قبل الانتهاء بـ 3 أيام", s.renewal.before], ["onDay", "يوم الانتهاء", s.renewal.onDay], ["after", "بعد الانتهاء بـ 3 أيام (مع كوبون العودة)", s.renewal.after]].map(([n, l, on]) => (
           <label key={n as string} className="flex items-center gap-3 text-sm"><input type="checkbox" name={n as string} defaultChecked={on as boolean} className="h-4 w-4 accent-brand-600" />{l}</label>

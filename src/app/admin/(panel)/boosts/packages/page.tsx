@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Alert, Badge, PageHeader } from "@/components/ui";
 import { daysLabel } from "@/lib/boost";
@@ -34,7 +35,7 @@ export default async function BoostPackages({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="card mb-6">
-        <div className="mb-3 font-bold">➕ باقة جديدة</div>
+        <div className="mb-3 font-bold"><Icon name="plus" /> باقة جديدة</div>
         <PackageForm />
       </div>
 

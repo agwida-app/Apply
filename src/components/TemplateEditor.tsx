@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveTemplate } from "@/app/dashboard/template-actions";
@@ -31,7 +32,7 @@ function ButtonsEditor({ value, onChange, targets }: { value: Button[]; onChange
               {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
             </select>
           )}
-          <button type="button" aria-label="حذف" onClick={() => onChange(value.filter((_, j) => j !== i))} className="faint px-2 hover:text-rose-600">✕</button>
+          <button type="button" aria-label="حذف" onClick={() => onChange(value.filter((_, j) => j !== i))} className="faint px-2 hover:text-rose-600"><Icon name="x" /></button>
         </div>
       ))}
       {value.length < LIMITS.buttons && (
@@ -68,7 +69,7 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
     router.refresh();
   });
 
-  const KIND = { text: "💬 نص وأزرار", image: "🖼 صورة", cards: "🛍 بطاقات منتجات" };
+  const KIND = { text: <><Icon name="chat" /> نص وأزرار</>, image: <><Icon name="image" /> صورة</>, cards: <><Icon name="bag" /> بطاقات منتجات</> };
 
   return (
     <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
@@ -88,7 +89,7 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
               <div className="faint flex gap-1 text-sm">
                 {i > 0 && <button type="button" onClick={() => move(i, -1)} className="px-2 hover:text-[var(--ink)]">↑</button>}
                 {i < messages.length - 1 && <button type="button" onClick={() => move(i, 1)} className="px-2 hover:text-[var(--ink)]">↓</button>}
-                <button type="button" onClick={() => setMessages(messages.filter((_, j) => j !== i))} className="px-2 hover:text-rose-600">✕</button>
+                <button type="button" onClick={() => setMessages(messages.filter((_, j) => j !== i))} className="px-2 hover:text-rose-600"><Icon name="x" /></button>
               </div>
             </div>
             {m.kind === "text" && <>
@@ -133,18 +134,18 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
                 {targets.length === 0 && <option value="">احفظ رسائل أخرى أولاً</option>}
                 {targets.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
               </select>
-              <button type="button" onClick={() => setQuick(quick.filter((_, j) => j !== i))} className="faint px-2 hover:text-rose-600">✕</button>
+              <button type="button" onClick={() => setQuick(quick.filter((_, j) => j !== i))} className="faint px-2 hover:text-rose-600"><Icon name="x" /></button>
             </div>
           ))}
           {quick.length < LIMITS.quickReplies && <button type="button" onClick={() => setQuick([...quick, { title: "", templateId: targets[0]?.id ?? "" }])} className="chip text-xs">+ خيار سريع</button>}
-          {targets.length === 0 && <p className="faint text-xs">💡 لربط الأزرار برسائل أخرى، احفظ هذه الرسالة ثم أنشئ رسائل أخرى (مثل «المساعدة» و«تواصل معنا»).</p>}
+          {targets.length === 0 && <p className="faint text-xs"><Icon name="tip" /> لربط الأزرار برسائل أخرى، احفظ هذه الرسالة ثم أنشئ رسائل أخرى (مثل «المساعدة» و«تواصل معنا»).</p>}
         </div>
       </div>
 
       <div className="space-y-3 lg:sticky lg:top-6 lg:self-start">
         <MessengerPreview start={preview} all={others} pageName={pageName} />
         {error && <div className="rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/40 dark:text-rose-200">{error}</div>}
-        {saved && <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">✓ تم الحفظ</div>}
+        {saved && <div className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><Icon name="check" /> تم الحفظ</div>}
         <button type="button" onClick={submit} disabled={pending} className="btn-primary w-full py-3">{pending ? "جارٍ الحفظ…" : "حفظ الرسالة"}</button>
       </div>
     </div>

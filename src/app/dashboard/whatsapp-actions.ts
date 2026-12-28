@@ -1,4 +1,6 @@
 "use server";
+import { featureOn, requireFeature } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { syncSettings } from "@/lib/settings";
 import crypto from "node:crypto";
 import { revalidatePath } from "next/cache";
@@ -28,6 +30,7 @@ async function saveNumber(userId: string, d: { phoneNumberId: string; wabaId: st
 /** يُستدعى من المتصفح بعد انتهاء نافذة Embedded Signup */
 export async function connectWhatsApp(input: { code: string; wabaId: string; phoneNumberId: string }): Promise<{ error?: string }> {
   const user = await requireUser();
+  if (!(await featureOn("whatsapp"))) return { error: FEATURE_OFF_MSG };
   await syncSettings();
   if (!hasActiveSubscription(user)) return { error: "يجب تفعيل الاشتراك قبل ربط الحسابات." };
   if (!/^\d+$/.test(input.wabaId) || !/^\d+$/.test(input.phoneNumberId) || !input.code) return { error: "بيانات الربط غير مكتملة. أعد المحاولة." };
@@ -52,6 +55,7 @@ export async function connectWhatsApp(input: { code: string; wabaId: string; pho
 
 /** الوضع التجريبي: رقم وهمي لتجربة الردود بدون Meta */
 export async function connectDemoWhatsApp() {
+  await requireFeature("whatsapp");
   const user = await requireUser();
   await syncSettings();
   if (!isDemoMode()) return;
@@ -91,6 +95,7 @@ export type WaRuleInput = {
 };
 
 export async function saveWaRule(input: WaRuleInput): Promise<{ error?: string; id?: string }> {
+  if (!(await featureOn("whatsapp"))) return { error: FEATURE_OFF_MSG };
   const o = await ownedNumber(input.numberId);
   if (!o) return { error: "الرقم غير موجود" };
   const keywords = input.keywords.map((k) => k.trim()).filter(Boolean).slice(0, 30);

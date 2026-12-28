@@ -1,3 +1,4 @@
+import { featureOn } from "@/lib/feature-gate";
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
@@ -8,6 +9,7 @@ export async function GET() {
   const app = process.env.APP_URL!;
   const s = await getSession();
   if (!s || s.role !== "client") return NextResponse.redirect(`${app}/login`);
+  if (!(await featureOn("tiktok"))) return NextResponse.redirect(`${app}/dashboard?off=tiktok`);
 
   // الوضع التجريبي: حساب تيك توك وهمي بدون الاتصال بتيك توك
   if (tiktokDemo()) {

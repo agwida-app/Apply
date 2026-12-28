@@ -1,4 +1,5 @@
 "use client";
+import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
 import type { Button, MessageItem, TemplateData } from "@/lib/messenger";
 
@@ -19,13 +20,14 @@ export function MessengerPreview({ start, all, pageName }: { start: TemplateData
   };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => show(start), [JSON.stringify(start)]);
-  useEffect(() => end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }), [log.length]);
+  // الأقواس ضرورية: المتصفحات الحديثة تُرجع Promise من scrollIntoView فيظنه React دالة تنظيف
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [log.length]);
 
   const press = (b: Button) => {
     if (b.type === "template") { const t = find(b.templateId); if (t) show(t, b.title); }
     else if (b.type === "url") window.open(b.url, "_blank");
   };
-  const icon = (b: Button) => (b.type === "phone" ? "📞 " : b.type === "url" ? "↗ " : "");
+  const icon = (b: Button) => (b.type === "phone" ? <><Icon name="phone" /> </> : b.type === "url" ? <><Icon name="external" /> </> : null);
   const Btn = ({ b }: { b: Button }) => (
     <button type="button" onClick={() => press(b)} className="w-full rounded-xl bg-[#3a3a3c] px-3 py-2 text-[13px] font-medium text-white transition hover:bg-[#48484a]">{icon(b)}{b.title || "زر"}</button>
   );
@@ -66,7 +68,7 @@ export function MessengerPreview({ start, all, pageName }: { start: TemplateData
                   {c.imageUrl
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={c.imageUrl} alt="" className="h-36 w-full object-cover" />
-                    : <div className="grid h-36 place-items-center bg-gradient-to-br from-fuchsia-600 to-violet-700 text-3xl">🖼</div>}
+                    : <div className="grid h-36 place-items-center bg-gradient-to-br from-fuchsia-600 to-violet-700 text-3xl"><Icon name="image" /></div>}
                   <div className="px-3 py-2"><div className="text-sm font-semibold">{c.title || "عنوان البطاقة"}</div>{c.subtitle && <div className="text-xs text-white/60">{c.subtitle}</div>}</div>
                   {c.buttons.length > 0 && <div className="space-y-1.5 px-2 pb-2">{c.buttons.map((b, k) => <Btn key={k} b={b} />)}</div>}
                 </div>
@@ -78,7 +80,7 @@ export function MessengerPreview({ start, all, pageName }: { start: TemplateData
       </div>
       <div className="flex items-center gap-2 border-t border-white/10 bg-[#111] px-3 py-2.5">
         <div className="flex-1 rounded-full bg-[#2a2a2c] px-4 py-1.5 text-xs text-white/40">Aa</div>
-        <button type="button" onClick={() => show(start)} className="text-xs text-[#8ea0ff]">↺ إعادة</button>
+        <button type="button" onClick={() => show(start)} className="text-xs text-[#8ea0ff]"><Icon name="retry" /> إعادة</button>
       </div>
     </div>
   );

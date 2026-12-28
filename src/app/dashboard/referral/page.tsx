@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import { CopyButton } from "@/components/CopyButton";
 import { Badge, PageHeader, Stat, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -7,7 +9,7 @@ import { getSettings } from "@/lib/settings";
 import { requireUser } from "@/lib/session";
 
 export default async function Referral() {
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("referral");
   const code = await ensureReferralCode(user.id);
   const link = `${process.env.APP_URL}/r/${code}`;
   const [refs, earned] = await Promise.all([
@@ -21,7 +23,7 @@ export default async function Referral() {
 
   return (
     <div>
-      <PageHeader title="🎁 ادعُ صديقاً واكسب" desc={`كل صاحب متجر يشترك من رابطك، نضيف لمحفظتك ${pct}% من أول دفعة له`} />
+      <PageHeader icon="gift" title="ادعُ صديقاً واكسب" desc={`كل صاحب متجر يشترك من رابطك، نضيف لمحفظتك ${pct}% من أول دفعة له`} />
       <div className="card mb-4 bg-gradient-to-br from-amber-50 to-rose-50 dark:from-amber-950/30 dark:to-rose-950/30">
         <div className="grid items-center gap-4 md:grid-cols-3">
           {[["1️⃣", "شارك رابطك", "مع التجار وأصحاب الصفحات اللي تعرفهم"], ["2️⃣", `ياخذوا ${REFERRED_BONUS_DAYS} أيام إضافية`, "تجربة مجانية أطول عند التسجيل"], ["3️⃣", `تاخذ ${pct}% من دفعته`, pct >= 100 ? "في محفظتك أول ما يشترك = اشتراكه الأول مجاناً لك" : "في محفظتك أول ما يشترك"]].map(([n, t, d]) => (
@@ -53,7 +55,7 @@ export default async function Referral() {
             {refs.map((r) => (
               <li key={r.id} className="flex items-center justify-between">
                 <span><b>{r.name}</b> <span className="faint text-xs">· {fmtDate(r.createdAt)}</span></span>
-                {r.referralRewarded ? <Badge tone="green">✓ اشترك · مكافأة أُضيفت</Badge> : <Badge tone={hasActiveSubscription(r) ? "blue" : "gray"}>{r.subscriptionStatus === "trialing" ? "في التجربة" : "لم يشترك بعد"}</Badge>}
+                {r.referralRewarded ? <Badge tone="green"><Icon name="check" /> اشترك · مكافأة أُضيفت</Badge> : <Badge tone={hasActiveSubscription(r) ? "blue" : "gray"}>{r.subscriptionStatus === "trialing" ? "في التجربة" : "لم يشترك بعد"}</Badge>}
               </li>
             ))}
           </ul>

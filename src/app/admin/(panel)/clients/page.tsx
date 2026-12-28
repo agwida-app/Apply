@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Avatar, Badge, PageHeader, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -52,7 +53,7 @@ export default async function Clients({ searchParams }: { searchParams: Promise<
                     <Badge tone={hasActiveSubscription(u) ? "green" : u.subscriptionStatus === "pending" ? "amber" : "gray"}>{SUB_STATUS_LABEL[u.subscriptionStatus]}</Badge>
                     <div className="faint text-xs">{u.plan ? PLANS[u.plan as PlanId]?.name : ""}{u.subscriptionEndsAt ? ` · حتى ${fmtDate(u.subscriptionEndsAt)}` : ""}</div>
                   </td>
-                  <td>{u.pages.length} {broken > 0 && <Badge tone="red">⚠ {broken}</Badge>}</td>
+                  <td>{u.pages.length} {broken > 0 && <Badge tone="red"><Icon name="warning" /> {broken}</Badge>}</td>
                   <td>{u._count.rules}</td>
                   <td className="tabular-nums">{(usageMap.get(u.id) ?? 0).toLocaleString("ar")}</td>
                   <td className="faint whitespace-nowrap text-xs">{fmtDate(u.lastLoginAt)}</td>

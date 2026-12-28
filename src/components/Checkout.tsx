@@ -1,4 +1,5 @@
 "use client";
+import { Icon, type IconName } from "@/components/Icon";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { confirmLocalPayment, previewCoupon, startLocalPayment } from "@/app/dashboard/payments";
 import { paySubscriptionFromWallet } from "@/app/dashboard/wallet-actions";
@@ -17,12 +18,13 @@ type Props = {
   stripeAction: (f: FormData) => void;
   walletBalance?: number;
   initialCoupon?: string;
+  couponsOn?: boolean;
 };
 
 const fmt = (n: number) => `${n.toLocaleString("ar-LY")} د.ل`;
-const METHOD_ICON: Record<string, string> = { wallet: "👛", sadad: "📱", edfali: "📲", cards: "💳", manual: "🏦", stripe: "🌍" };
+const METHOD_ICON: Record<string, IconName> = { wallet: "wallet", sadad: "mobile", edfali: "mobile", cards: "card", manual: "bank", stripe: "globe" };
 
-export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction, walletBalance = 0, initialCoupon = "" }: Props) {
+export function Checkout({ plans, durations, methods, stripeOn, bankInfo, currentPlan, demo, manualAction, stripeAction, walletBalance = 0, initialCoupon = "", couponsOn = true }: Props) {
   const [plan, setPlan] = useState<Plan["id"]>((currentPlan as Plan["id"]) ?? "pro");
   const [months, setMonths] = useState(1);
   const tabs = [...(walletBalance > 0 ? ["wallet"] : []), ...methods.map((m) => m.id), "manual", ...(stripeOn ? ["stripe"] : [])] as string[];
@@ -71,7 +73,7 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
     setTimeout(() => (window.location.href = "/dashboard/billing?paid=1"), 1200);
   });
 
-  if (done) return <div className="card py-12 text-center"><div className="text-5xl">✅</div><div className="mt-3 text-xl font-bold">تم الدفع بنجاح</div><p className="muted mt-1">جارٍ تفعيل اشتراكك…</p></div>;
+  if (done) return <div className="card py-12 text-center"><div className="text-5xl"><Icon name="checkCircle" /></div><div className="mt-3 text-xl font-bold">تم الدفع بنجاح</div><p className="muted mt-1">جارٍ تفعيل اشتراكك…</p></div>;
 
   return (
     <div className="grid gap-4 lg:grid-cols-5">
@@ -86,7 +88,7 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
                 style={plan === x.id ? undefined : { borderColor: "var(--border)" }}>
                 <div className="font-bold">{x.name} {currentPlan === x.id && <span className="text-xs text-brand-600">(باقتك)</span>}</div>
                 <div className="mt-1 text-lg font-bold">{fmt(x.priceLyd)}<span className="muted text-xs font-medium"> / شهر</span></div>
-                <ul className="muted mt-2 space-y-0.5 text-xs">{x.features.map((f) => <li key={f}>✓ {f}</li>)}</ul>
+                <ul className="muted mt-2 space-y-0.5 text-xs">{x.features.map((f) => <li key={f}><Icon name="check" /> {f}</li>)}</ul>
               </button>
             ))}
           </div>
@@ -118,7 +120,7 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
               <button key={t} type="button" onClick={() => { setMethod(t); resetOtp(); }}
                 className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium ${method === t ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100 dark:border-brand-500 dark:bg-brand-900/30 dark:ring-brand-900/40" : ""}`}
                 style={method === t ? undefined : { borderColor: "var(--border)" }}>
-                <span className="text-lg">{METHOD_ICON[t]}</span>{label}
+                <Icon name={METHOD_ICON[t]} className="text-lg" />{label}
               </button>
             );
           })}
@@ -130,19 +132,19 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
           <div className="mt-1 flex items-baseline justify-between"><span className="font-bold">الإجمالي</span><span className="text-2xl font-bold">{method === "stripe" ? `$${p.price * months}` : fmt(payable)}</span></div>
         </div>
 
-        {method !== "stripe" && (
+        {method !== "stripe" && couponsOn && (
           <div className="mb-4">
             <div className="flex gap-2">
               <input className="input font-bold uppercase tracking-widest" dir="ltr" placeholder="كود خصم" value={coupon} onChange={(e) => { setCoupon(e.target.value); if (applied) setApplied(null); }} />
               <button type="button" className="btn-ghost shrink-0" disabled={checking || !coupon.trim()} onClick={() => applyCoupon()}>{checking ? "…" : "تطبيق"}</button>
             </div>
-            {applied && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400">✓ تم تطبيق خصم {applied.percent}%</p>}
+            {applied && <p className="mt-1 text-xs text-emerald-700 dark:text-emerald-400"><Icon name="check" /> تم تطبيق خصم {applied.percent}%</p>}
             {couponErr && <p className="mt-1 text-xs text-red-600">{couponErr}</p>}
           </div>
         )}
 
         {demo && methods.length > 0 && !["manual", "stripe"].includes(method) && (
-          <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">🧪 وضع تجريبي: رمز التحقق {method === "sadad" ? "123456" : "1234"}</p>
+          <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><Icon name="test" /> وضع تجريبي: رمز التحقق {method === "sadad" ? "123456" : "1234"}</p>
         )}
 
         {(method === "sadad" || method === "edfali") && !otp && (
@@ -186,10 +188,10 @@ export function Checkout({ plans, durations, methods, stripeOn, bankInfo, curren
           </form>
         )}
         {method === "stripe" && (
-          <form action={stripeAction}><input type="hidden" name="plan" value={plan} /><button className="btn-primary w-full py-3">💳 ادفع بالبطاقة الدولية (اشتراك شهري)</button></form>
+          <form action={stripeAction}><input type="hidden" name="plan" value={plan} /><button className="btn-primary w-full py-3"><Icon name="card" /> ادفع بالبطاقة الدولية (اشتراك شهري)</button></form>
         )}
         {error && <div className="mt-3 rounded-xl bg-red-50 p-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">{error}</div>}
-        <p className="faint mt-4 text-center text-xs">🔒 الدفع عبر بوابة آمنة. لا نحتفظ ببيانات بطاقتك.</p>
+        <p className="faint mt-4 text-center text-xs"><Icon name="lock" /> الدفع عبر بوابة آمنة. لا نحتفظ ببيانات بطاقتك.</p>
       </div>
     </div>
   );

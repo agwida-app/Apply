@@ -3,6 +3,7 @@
  * تُخزن في AppSetting وتُطبق على كائن PLANS في الذاكرة (تحديث كل 30 ثانية) حتى يبقى باقي الكود كما هو.
  */
 import { db } from "./db";
+import { ALL_ON, FeatureFlags } from "./features";
 import { DURATIONS, PLANS, PlanId } from "./plans";
 
 export type PlanOverride = { priceLyd: number; price: number; pages: number; rules: number; repliesPerMonth: number; aiRepliesPerMonth: number };
@@ -12,6 +13,8 @@ export type Settings = {
   referral: { percent: number; bonusDays: number };
   affiliate: { percent: number; months: number; minPayout: number; customerDiscount: number };
   renewal: { before: boolean; onDay: boolean; after: boolean; message: string; comebackCoupon: string };
+  /** تشغيل وإيقاف المزايا لكل العملاء */
+  features: FeatureFlags;
 };
 
 export const DEFAULT_RENEWAL_MSG = "مرحباً {name} 👋 اشتراكك في One Click {when}. جدّد الآن حتى لا تتوقف الردود على زبائنك:\n{link}";
@@ -23,6 +26,7 @@ export const DEFAULTS: Settings = {
   referral: { percent: 100, bonusDays: 7 },
   affiliate: { percent: 20, months: 12, minPayout: 100, customerDiscount: 10 },
   renewal: { before: true, onDay: true, after: true, message: DEFAULT_RENEWAL_MSG, comebackCoupon: "" },
+  features: ALL_ON,
 };
 
 let cache: { at: number; value: Settings } | null = null;
@@ -40,6 +44,7 @@ export async function getSettings(fresh = false): Promise<Settings> {
     referral: { ...DEFAULTS.referral, ...stored.referral },
     affiliate: { ...DEFAULTS.affiliate, ...stored.affiliate },
     renewal: { ...DEFAULTS.renewal, ...stored.renewal },
+    features: { ...ALL_ON, ...stored.features },
   };
   apply(value);
   cache = { at: Date.now(), value };
@@ -55,12 +60,12 @@ export async function saveSettings(patch: Partial<Settings>) {
 }
 
 const n = (x: number) => x.toLocaleString("en");
-function features(id: PlanId, p: PlanOverride) {
+function planLines(id: PlanId, p: PlanOverride, on: FeatureFlags) {
   const pages = p.pages === 1 ? "صفحة واحدة" : `${p.pages} صفحات`;
-  const ai = p.aiRepliesPerMonth ? `🤖 ${n(p.aiRepliesPerMonth)} رد ذكي` : null;
+  const ai = on.ai && p.aiRepliesPerMonth ? `${n(p.aiRepliesPerMonth)} رد ذكي` : null;
   const lines: Record<PlanId, (string | null)[]> = {
     starter: [pages, `${p.rules} منشورات نشطة`, `${n(p.repliesPerMonth)} رد شهرياً`, "رد علني + رسالة خاصة", ai],
-    pro: [`${p.pages} حسابات (فيسبوك، إنستغرام، تيك توك)`, `${p.rules} منشور نشط`, `${n(p.repliesPerMonth)} رد شهرياً`, "كلمات مفتاحية وردود متعددة", ai && `${ai} بالذكاء الاصطناعي`],
+    pro: [`${p.pages} حسابات (${on.tiktok ? "فيسبوك، إنستغرام، تيك توك" : "فيسبوك، إنستغرام"})`, `${p.rules} منشور نشط`, `${n(p.repliesPerMonth)} رد شهرياً`, "كلمات مفتاحية وردود متعددة", ai && `${ai} بالذكاء الاصطناعي`],
     business: [pages, `${p.rules} منشور نشط`, `${n(p.repliesPerMonth)} رد شهرياً`, ai, "دعم أولوية"],
     agency: ["لمديري الصفحات والمسوقين", `${p.pages} صفحة لعملائك من حساب واحد`, "تصنيف الصفحات حسب العميل", `${n(p.rules)} منشور نشط`, ai, "دعم أولوية على واتساب"],
   };
@@ -71,7 +76,7 @@ function apply(s: Settings) {
   for (const id of Object.keys(BASE) as PlanId[]) {
     const o = s.plans[id] ?? {};
     const merged: PlanOverride = { ...BASE[id], ...Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === "number" && v >= 0)) };
-    Object.assign(PLANS[id], merged, { features: Object.keys(o).length ? features(id, merged) : BASE[id].features });
+    Object.assign(PLANS[id], merged, { features: Object.keys(o).length || !s.features.ai || !s.features.tiktok ? planLines(id, merged, s.features) : BASE[id].features });
   }
   for (const d of DURATIONS) if (d.months > 1) d.discount = Math.min(90, Math.max(0, s.durations[String(d.months) as "3"] ?? 0)) / 100;
 }

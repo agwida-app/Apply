@@ -1,7 +1,8 @@
+import { Icon } from "@/components/Icon";
 import { Alert, Badge, PageHeader, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
 import { PLANS, PlanId } from "@/lib/plans";
-import { createCoupon, deleteCoupon, toggleCoupon } from "../../growth-actions";
+import { createCoupon, deleteCoupon, toggleCoupon, updateCoupon } from "../../growth-actions";
 
 export const dynamic = "force-dynamic";
 
@@ -15,12 +16,12 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
   const rev = (c: string) => revenue.find((r) => r.couponCode === c);
   return (
     <div>
-      <PageHeader title="🏷 كوبونات الخصم" desc="أكواد خصم لحملاتك أو لمسوّقيك" />
-      {saved && <div className="mb-4"><Alert tone="green">✓ تم إنشاء الكوبون</Alert></div>}
+      <PageHeader icon="tag" title="كوبونات الخصم" desc="أكواد خصم لحملاتك أو لمسوّقيك" />
+      {saved && <div className="mb-4"><Alert tone="green"><Icon name="check" /> {saved === "2" ? "تم حفظ التعديل" : "تم إنشاء الكوبون"}</Alert></div>}
       {error && <div className="mb-4"><Alert tone="red">{error}</Alert></div>}
       <div className="grid gap-4 lg:grid-cols-3">
         <form action={createCoupon} className="card min-w-0 space-y-3">
-          <div className="font-bold">➕ كوبون جديد</div>
+          <div className="font-bold"><Icon name="plus" /> كوبون جديد</div>
           <div><label className="label">الكود</label><input name="code" className="input font-bold uppercase tracking-widest" dir="ltr" placeholder="EID25" required /></div>
           <div className="grid grid-cols-2 gap-2">
             <div><label className="label">الخصم %</label><input name="percent" type="number" min="1" max="100" className="input" dir="ltr" defaultValue="20" required /></div>
@@ -51,6 +52,20 @@ export default async function Coupons({ searchParams }: { searchParams: Promise<
                   <form action={toggleCoupon}><input type="hidden" name="id" value={c.id} /><button className="chip">{c.active ? "إيقاف" : "تفعيل"}</button></form>
                   {c.uses === 0 && <form action={deleteCoupon}><input type="hidden" name="id" value={c.id} /><button className="chip text-red-600">حذف</button></form>}
                 </div>
+                <details className="w-full text-sm">
+                  <summary className="cursor-pointer font-semibold text-brand-600"><Icon name="edit" /> تعديل النسبة والشروط</summary>
+                  <form action={updateCoupon} className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <input type="hidden" name="id" value={c.id} />
+                    <label><span className="label">الخصم %</span><input name="percent" type="number" min="1" max="100" defaultValue={c.percent} className="input" dir="ltr" required /></label>
+                    <label><span className="label">ينتهي في</span><input name="until" type="date" defaultValue={c.expiresAt ? new Date(c.expiresAt.getTime() + 2 * 3600e3).toISOString().slice(0, 10) : ""} className="input" dir="ltr" /></label>
+                    <label><span className="label">عدد مرات الاستخدام</span><input name="maxUses" type="number" min="1" defaultValue={c.maxUses ?? ""} placeholder="بلا حد" className="input" dir="ltr" /></label>
+                    <div className="flex flex-wrap items-center gap-3 sm:col-span-3">
+                      {(Object.keys(PLANS) as PlanId[]).map((p) => <label key={p} className="flex items-center gap-1.5"><input type="checkbox" name={`p_${p}`} defaultChecked={!plans.length || plans.includes(p)} className="accent-brand-600" />{PLANS[p].name}</label>)}
+                      <label className="flex items-center gap-1.5"><input type="checkbox" name="firstOnly" defaultChecked={c.firstOnly} className="accent-brand-600" />لأول اشتراك فقط</label>
+                      <button className="btn-primary ms-auto py-2">حفظ التعديل</button>
+                    </div>
+                  </form>
+                </details>
               </div>
             );
           })}

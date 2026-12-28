@@ -1,3 +1,5 @@
+import { requireFeature } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, PageHeader, PlatformIcon, fmtDate } from "@/components/ui";
@@ -16,7 +18,7 @@ const ERRORS: Record<string, string> = {
 
 export default async function NewBoost({ searchParams }: { searchParams: Promise<{ page?: string; post?: string; error?: string }> }) {
   const q = await searchParams;
-  const user = await requireUser();
+  const user = await requireUser();  await requireFeature("boost");
   const page = await db.page.findFirst({ where: { id: q.page ?? "", userId: user.id, active: true, platform: { in: [...BOOST_PLATFORMS] } } });
   if (!page || !q.post) redirect("/dashboard/boost");
   const [packages, posts] = await Promise.all([
@@ -37,7 +39,7 @@ export default async function NewBoost({ searchParams }: { searchParams: Promise
 
         <div className="card flex gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          {post?.image ? <img src={post.image} alt="" className="h-24 w-24 shrink-0 rounded-xl object-cover" /> : <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl text-3xl" style={{ background: "var(--surface-2)" }}>📝</div>}
+          {post?.image ? <img src={post.image} alt="" className="h-24 w-24 shrink-0 rounded-xl object-cover" /> : <div className="grid h-24 w-24 shrink-0 place-items-center rounded-xl text-3xl" style={{ background: "var(--surface-2)" }}><Icon name="post" /></div>}
           <div className="min-w-0">
             <div className="mb-1 flex items-center gap-2 text-sm font-bold"><PlatformIcon platform={page.platform} />{page.name}</div>
             <p className="line-clamp-4 whitespace-pre-line text-sm">{post ? post.text || "بدون نص" : "تعذر عرض المنشور الآن"}</p>

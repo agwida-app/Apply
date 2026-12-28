@@ -1,3 +1,5 @@
+import { featureFlags } from "@/lib/feature-gate";
+import { Icon } from "@/components/Icon";
 import { repliesUsed } from "@/lib/usage";
 import { Checkout } from "@/components/Checkout";
 import { Alert, Badge, PageHeader, fmtDate } from "@/components/ui";
@@ -28,10 +30,12 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
 
   const firstPaid = await db.payment.count({ where: { userId: user.id, kind: "subscription", status: "paid" } });
   const affCode = !firstPaid && user.affiliateId ? (await db.affiliate.findUnique({ where: { id: user.affiliateId }, select: { code: true } }))?.code ?? "" : "";
+  const flags = await featureFlags();
+  const couponsOn = flags.coupons || flags.affiliates;
   return (
     <div>
       <PageHeader title="الاشتراك" />
-      {q.paid && <Alert tone="green">✓ تم الدفع بنجاح وتفعيل اشتراكك. شكراً لك!</Alert>}
+      {q.paid && <Alert tone="green"><Icon name="check" /> تم الدفع بنجاح وتفعيل اشتراكك. شكراً لك!</Alert>}
       {q.requested && <Alert tone="blue">تم استلام طلبك. سيتم تفعيل الاشتراك بعد التحقق من التحويل (عادة خلال ساعات).</Alert>}
       {q.need && <Alert>يجب تفعيل الاشتراك أولاً.</Alert>}
       {q.error === "stripe" && <Alert tone="red">الدفع بالبطاقة الدولية غير متاح حالياً.</Alert>}
@@ -59,7 +63,8 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
 
       <h2 className="mb-3 text-lg font-bold">{active ? "تجديد أو ترقية الاشتراك" : "اشترك الآن"}</h2>
       <Checkout
-        initialCoupon={q.coupon ?? affCode}
+        initialCoupon={couponsOn ? q.coupon ?? affCode : ""}
+        couponsOn={couponsOn}
         plans={(Object.keys(PLANS) as PlanId[]).map((id) => ({ id, name: PLANS[id].name, priceLyd: PLANS[id].priceLyd, price: PLANS[id].price, features: PLANS[id].features }))}
         durations={DURATIONS.map((d) => ({ ...d }))}
         methods={methods}
@@ -86,7 +91,7 @@ export default async function Billing({ searchParams }: { searchParams: Promise<
                   <td className="tabular-nums">{p.currency === "LYD" ? formatLyd(p.amount) : `${p.amount} ${p.currency}`}</td>
                   <td>{PROVIDER_LABEL[p.provider] ?? p.provider}</td>
                   <td><Badge tone={PAY_STATUS[p.status]?.tone}>{p.provider === "manual" && p.status === "pending" ? "بانتظار التأكيد" : PAY_STATUS[p.status]?.label}</Badge></td>
-                  <td className="text-xs" dir="ltr">{p.status === "paid" ? <a href={`/invoice/${p.id}`} className="font-semibold text-brand-600 hover:underline">🧾 {p.invoiceNo}</a> : <span className="faint">{p.invoiceNo}</span>}</td>
+                  <td className="text-xs" dir="ltr">{p.status === "paid" ? <a href={`/invoice/${p.id}`} className="font-semibold text-brand-600 hover:underline"><Icon name="receipt" /> {p.invoiceNo}</a> : <span className="faint">{p.invoiceNo}</span>}</td>
                 </tr>
               ))}
             </tbody>

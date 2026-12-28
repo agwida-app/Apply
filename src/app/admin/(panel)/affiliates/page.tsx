@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { CopyButton } from "@/components/CopyButton";
 import { Alert, Badge, PageHeader, Stat, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -26,11 +27,11 @@ export default async function Affiliates({ searchParams }: { searchParams: Promi
   const base = process.env.APP_URL ?? "";
   return (
     <div>
-      <PageHeader title="🤝 المسوّقون" desc={`عمولة افتراضية ${s.affiliate.percent}% لمدة ${s.affiliate.months} شهراً · غيّرها من «الأسعار والنسب»`} />
+      <PageHeader icon="partners" title="المسوّقون" desc={`عمولة افتراضية ${s.affiliate.percent}% لمدة ${s.affiliate.months} شهراً · غيّرها من «الأسعار والنسب»`} />
       {q.error && <div className="mb-4"><Alert tone="red">{q.error}</Alert></div>}
       {fresh && (
         <div className="card mb-4 border-emerald-300">
-          <div className="font-bold">✓ لوحة «{fresh.name}» جاهزة</div>
+          <div className="font-bold"><Icon name="check" /> لوحة «{fresh.name}» جاهزة</div>
           <p className="muted mt-1 text-sm">أرسل له هذا الرابط الخاص (لا يحتاج كلمة سر). احتفظ به سرياً:</p>
           <div className="mt-2 flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm" style={{ background: "var(--surface-2)" }}><span dir="ltr" className="truncate">{base}/m/{fresh.token}</span><CopyButton text={`${base}/m/${fresh.token}`} /></div>
           <p className="faint mt-2 text-xs">رابطه للتسويق: <span dir="ltr">{base}/a/{fresh.code}</span></p>
@@ -45,12 +46,12 @@ export default async function Affiliates({ searchParams }: { searchParams: Promi
 
       {payouts.length > 0 && (
         <div className="card mb-4">
-          <div className="mb-2 font-bold">⏳ طلبات سحب الأرباح</div>
+          <div className="mb-2 font-bold"><Icon name="hourglass" /> طلبات سحب الأرباح</div>
           {payouts.map((p) => (
             <div key={p.id} className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm" style={{ borderColor: "var(--border)" }}>
               <div><b>{p.affiliate.name}</b> · {formatLyd(p.amount)}<div className="faint text-xs">{p.method}: <span dir="ltr">{p.details}</span> · {fmtDate(p.createdAt)}</div></div>
               <div className="flex gap-2">
-                <form action={markPayout}><input type="hidden" name="id" value={p.id} /><button className="btn-primary px-3 py-1.5 text-xs">✓ تم التحويل</button></form>
+                <form action={markPayout}><input type="hidden" name="id" value={p.id} /><button className="btn-primary px-3 py-1.5 text-xs"><Icon name="check" /> تم التحويل</button></form>
                 <form action={markPayout}><input type="hidden" name="id" value={p.id} /><input type="hidden" name="status" value="rejected" /><button className="chip text-xs">رفض</button></form>
               </div>
             </div>
@@ -60,7 +61,7 @@ export default async function Affiliates({ searchParams }: { searchParams: Promi
 
       <div className="grid gap-4 lg:grid-cols-3">
         <form action={createAffiliate} className="card min-w-0 space-y-3">
-          <div className="font-bold">➕ مسوّق جديد</div>
+          <div className="font-bold"><Icon name="plus" /> مسوّق جديد</div>
           <input name="name" className="input" placeholder="الاسم أو اسم الصفحة" required />
           <input name="code" className="input font-bold uppercase tracking-widest" dir="ltr" placeholder="الكود مثل AHMED10" required />
           <input name="phone" className="input" dir="ltr" placeholder="رقم الهاتف (اختياري)" />
@@ -78,7 +79,7 @@ export default async function Affiliates({ searchParams }: { searchParams: Promi
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div><b>{a.name}</b> <span dir="ltr" className="faint text-xs">{a.code}</span> {!a.active && <Badge>موقوف</Badge>}
                   <div className="faint text-xs">{a.clicks} زيارة · {a._count.users} تسجيل · <b>{paying(a.id)} يدفعون</b> · ربح {formatLyd(Math.round(sum(a.id) * 100) / 100)}</div></div>
-                <form action={resetAffiliateLink}><input type="hidden" name="id" value={a.id} /><button className="chip text-xs">🔗 رابط لوحته</button></form>
+                <form action={resetAffiliateLink}><input type="hidden" name="id" value={a.id} /><button className="chip text-xs"><Icon name="link" /> رابط لوحته</button></form>
               </div>
               <form action={updateAffiliate} className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                 <input type="hidden" name="id" value={a.id} />

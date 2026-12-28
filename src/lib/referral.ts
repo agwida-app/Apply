@@ -28,6 +28,7 @@ export async function referralReward(firstPaymentAmount: number) {
 
 /** عند أول اشتراك مدفوع للعميل المُحال */
 export async function rewardReferrer(userId: string, paidAmount: number) {
+  if (!(await getSettings()).features.referral) return;
   const u = await db.user.findUnique({ where: { id: userId }, include: { referredBy: true } });
   if (!u?.referredBy || u.referralRewarded) return;
   const claimed = await db.user.updateMany({ where: { id: userId, referralRewarded: false }, data: { referralRewarded: true } });

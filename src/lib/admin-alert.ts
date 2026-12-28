@@ -9,13 +9,13 @@ import { sendWaMessage, sendWaTemplate } from "./whatsapp";
 import { libyaNow } from "./automation";
 
 export const ALERT_KINDS = {
-  payment: { label: "💰 دفعة ناجحة", desc: "كل اشتراك أو شحن محفظة يُدفع" },
-  manual: { label: "⏳ تحويل يدوي ينتظر تأكيدك", desc: "عميل أرسل رقم عملية تحويل", urgent: true },
-  boost: { label: "📣 تمويل مدفوع ينتظر الإطلاق", desc: "عليك إطلاق الإعلان", urgent: true },
-  signup: { label: "🆕 عميل جديد", desc: "عند كل تسجيل" },
-  ticket: { label: "✉️ رسالة دعم", desc: "رسالة جديدة أو رد من عميل" },
-  error: { label: "🚨 مشكلة في النظام", desc: "أخطاء الربط والإرسال (مرة كل ساعة لكل مشكلة كحد أقصى)", urgent: true },
-  daily: { label: "📊 ملخص يومي", desc: "إيرادات وتسجيلات ونشاط اليوم، 9 مساءً" },
+  payment: { label: "دفعة ناجحة", desc: "كل اشتراك أو شحن محفظة يُدفع" },
+  manual: { label: "تحويل يدوي ينتظر تأكيدك", desc: "عميل أرسل رقم عملية تحويل", urgent: true },
+  boost: { label: "تمويل مدفوع ينتظر الإطلاق", desc: "عليك إطلاق الإعلان", urgent: true },
+  signup: { label: "عميل جديد", desc: "عند كل تسجيل" },
+  ticket: { label: "رسالة دعم", desc: "رسالة جديدة أو رد من عميل" },
+  error: { label: "مشكلة في النظام", desc: "أخطاء الربط والإرسال (مرة كل ساعة لكل مشكلة كحد أقصى)", urgent: true },
+  daily: { label: "ملخص يومي", desc: "إيرادات وتسجيلات ونشاط اليوم، 9 مساءً" },
 } as const;
 export type AlertKind = keyof typeof ALERT_KINDS;
 

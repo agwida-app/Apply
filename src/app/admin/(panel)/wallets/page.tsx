@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import Link from "next/link";
 import { Avatar, Badge, PageHeader, Stat, fmtDate } from "@/components/ui";
 import { db } from "@/lib/db";
@@ -18,7 +19,7 @@ export default async function Wallets() {
   const balance = holders.reduce((a, h) => a + h.walletBalance, 0);
   return (
     <div>
-      <PageHeader title="👛 المحافظ" desc="أرصدة العملاء وكل حركة شحن أو خصم" />
+      <PageHeader icon="wallet" title="المحافظ" desc="أرصدة العملاء وكل حركة شحن أو خصم" />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="إجمالي الأرصدة الحالية" value={formatLyd(balance)} hint={`${holders.length} عميل لديه رصيد`} />
         <Stat label="شُحن إجمالاً" value={formatLyd(sum("topup"))} />
@@ -28,7 +29,7 @@ export default async function Wallets() {
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <form action={adjustWallet} className="card min-w-0 space-y-3">
-          <div className="font-bold">➕ إضافة أو خصم رصيد</div>
+          <div className="font-bold"><Icon name="plus" /> إضافة أو خصم رصيد</div>
           <select name="userId" className="input" required defaultValue="">
             <option value="" disabled>اختر العميل…</option>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name} ({formatLyd(c.walletBalance)})</option>)}

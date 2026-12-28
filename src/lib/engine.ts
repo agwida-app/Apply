@@ -1,3 +1,4 @@
+import { featureOn } from "./feature-gate";
 import { syncSettings } from "./settings";
 import { db } from "./db";
 import { logEvent } from "./events";
@@ -29,6 +30,7 @@ export { startOfMonth } from "./usage";
 
 /** يُستدعى لكل تعليق جديد يصل من الـ Webhook (أو من المحاكاة في الوضع التجريبي) */
 export async function handleIncomingComment(c: IncomingComment) {
+  if (c.platform === "tiktok" && !(await featureOn("tiktok"))) return { skipped: "feature_off" };
   const page = await db.page.findUnique({
     where: { platform_externalId: { platform: c.platform, externalId: c.accountId } },
     include: { user: true },
@@ -39,7 +41,7 @@ export async function handleIncomingComment(c: IncomingComment) {
   if (c.fromId && (c.fromId === page.externalId || c.fromId === page.fbPageId)) return { skipped: "own_comment" };
 
   // حماية التعليقات: إخفاء السب وأرقام المنافسين والروابط على كل منشورات الصفحة
-  if (c.platform !== "tiktok" && moderationOn(page.user) && page.user.status === "active" && hasActiveSubscription(page.user)) {
+  if (c.platform !== "tiktok" && moderationOn(page.user) && (await featureOn("protection")) && page.user.status === "active" && hasActiveSubscription(page.user)) {
     const why = moderationReason(page.user, c.text);
     if (why) {
       const data = { userId: page.userId, pageId: page.id, commentId: c.commentId, commenterId: c.fromId ?? null, commenterName: c.fromName ?? null, commentText: c.text.slice(0, 2000), processedAt: new Date() };
@@ -68,6 +70,7 @@ export async function handleIncomingComment(c: IncomingComment) {
     return { skipped: reason };
   };
 
+  if (!(await featureOn("comments"))) return skip("feature_off");
   if (page.user.status !== "active") return skip("account_suspended");
   if (!hasActiveSubscription(page.user)) {
     await logEvent("warn", "engine", `تعليق تم تجاهله لأن الاشتراك غير نشط (${page.name})`, page.userId);
@@ -107,6 +110,12 @@ export async function processLog(id: string) {
     return;
   }
 
+  // أوقف المدير الميزة بعد جدولة الرد
+  if (!(await featureOn("comments")) || (page.platform === "tiktok" && !(await featureOn("tiktok")))) {
+    await db.replyLog.update({ where: { id }, data: { status: "skipped", skipReason: "feature_off", processedAt: new Date() } });
+    return;
+  }
+
   const vars = { name: log.commenterName };
   const errors: string[] = [];
   let authError = false;
@@ -132,7 +141,7 @@ export async function processLog(id: string) {
 
   // الرد الذكي: نولّده مرة واحدة ونحفظه، فإعادة المحاولة ترسل نفس النص
   let aiPublic = log.aiPublicText, aiDm = log.aiDmText;
-  if (rule.aiMode && !log.aiUsed && aiAvailable()) {
+  if (rule.aiMode && !log.aiUsed && aiAvailable() && (await featureOn("ai"))) {
     const used = await aiRepliesUsed(log.userId);
     await syncSettings();
     if (used < limitsFor(page.user).aiRepliesPerMonth) {
@@ -146,7 +155,7 @@ export async function processLog(id: string) {
           await db.replyLog.update({ where: { id }, data: { status: "skipped", skipReason: "ai_skipped", aiUsed: true, processedAt: new Date() } });
           return;
         }
-        if (ai.needsHuman && page.user.handoffEnabled) {
+        if (ai.needsHuman && page.user.handoffEnabled && (await featureOn("handoff"))) {
           await notify(page.userId, { kind: "handoff", title: `🙋 ${log.commenterName ?? "زبون"} يحتاج رداً منك`, body: `«${(log.commentText ?? "").slice(0, 140)}»`, href: "/dashboard/activity" });
         }
         aiPublic = ai.publicReply || null;
@@ -163,7 +172,7 @@ export async function processLog(id: string) {
   const dmText = aiDm ?? (rule.dmMessage?.trim() ? renderTemplate(rule.dmMessage, vars) : null);
   const publicStatus = await run(wantPublic && !!publicText, log.publicStatus, () => sendPublicReply(page, rule.postId, log.commentId, publicText!));
   // رسالة تفاعلية (صور/بطاقات/أزرار) إن اختارها العميل، والنص الذكي يصبح مقدمتها
-  const tpl = rule.dmTemplate ? toTemplateData(rule.dmTemplate) : null;
+  const tpl = rule.dmTemplate && (await featureOn("messages")) ? toTemplateData(rule.dmTemplate) : null;
   const privateStatus = await run(wantDm && (!!tpl || !!dmText), log.privateStatus, () =>
     tpl ? sendPrivateTemplate(page, log.commentId, tpl, aiDm) : sendPrivateReply(page, log.commentId, dmText!));
   if (tpl && privateStatus === "sent") await db.messageTemplate.update({ where: { id: tpl.id }, data: { sendCount: { increment: 1 } } });

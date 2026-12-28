@@ -1,10 +1,11 @@
 "use client";
+import { Icon, type IconName } from "@/components/Icon";
 import { useState, useTransition } from "react";
 import { confirmLocalPayment } from "@/app/dashboard/payments";
 
 export type Method = { id: "sadad" | "edfali" | "cards"; label: string; desc: string };
 type StartResult = { error?: string; paymentId?: string; otpLength?: number; redirect?: string };
-const ICON: Record<string, string> = { sadad: "📱", edfali: "📲", cards: "💳", manual: "🏦", wallet: "👛" };
+const ICON: Record<string, IconName> = { sadad: "mobile", edfali: "mobile", cards: "card", manual: "bank", wallet: "wallet" };
 export const fmtLyd = (n: number) => `${n.toLocaleString("ar-LY")} د.ل`;
 
 /**
@@ -49,7 +50,7 @@ export function PayMethods({ amount, methods, demo, start, wallet, manual, succe
     finish();
   });
 
-  if (done) return <div className="py-8 text-center"><div className="text-5xl">✅</div><div className="mt-3 text-xl font-bold">{successText}</div></div>;
+  if (done) return <div className="py-8 text-center"><div className="text-5xl"><Icon name="checkCircle" /></div><div className="mt-3 text-xl font-bold">{successText}</div></div>;
 
   return (
     <div>
@@ -58,7 +59,7 @@ export function PayMethods({ amount, methods, demo, start, wallet, manual, succe
           <button key={t} type="button" onClick={() => { setMethod(t); reset(); }}
             className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium ${method === t ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100 dark:border-brand-500 dark:bg-brand-900/30 dark:ring-brand-900/40" : ""}`}
             style={method === t ? undefined : { borderColor: "var(--border)" }}>
-            <span className="text-lg">{ICON[t]}</span>
+            <Icon name={ICON[t]} className="text-lg" />
             {t === "wallet" ? <span>المحفظة <span className="faint text-xs">({fmtLyd(wallet!.balance)})</span></span> : methods.find((m) => m.id === t)?.label ?? "تحويل / إيداع"}
           </button>
         ))}
@@ -68,7 +69,7 @@ export function PayMethods({ amount, methods, demo, start, wallet, manual, succe
         <span className="font-bold">المبلغ</span><span className="text-2xl font-bold">{fmtLyd(amount)}</span>
       </div>
 
-      {demo && (method === "sadad" || method === "edfali") && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">🧪 وضع تجريبي: رمز التحقق {method === "sadad" ? "123456" : "1234"}</p>}
+      {demo && (method === "sadad" || method === "edfali") && <p className="mb-3 rounded-lg bg-amber-50 p-2 text-xs text-amber-900 dark:bg-amber-950/40 dark:text-amber-200"><Icon name="test" /> وضع تجريبي: رمز التحقق {method === "sadad" ? "123456" : "1234"}</p>}
 
       {method === "wallet" && wallet && (wallet.balance >= amount
         ? <button type="button" onClick={payWallet} disabled={pending} className="btn-primary w-full py-3">{pending ? "جارٍ الدفع…" : `ادفع ${fmtLyd(amount)} من المحفظة`}</button>

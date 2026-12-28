@@ -1,4 +1,6 @@
 "use server";
+import { featureOn, requireFeature } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { quote } from "@/lib/promo";
 import { syncSettings } from "@/lib/settings";
 import { alertManualPayment } from "@/lib/admin-alert";
@@ -19,6 +21,7 @@ const validAmount = (a: number) => Number.isInteger(a) && a >= WALLET_MIN && a <
 export async function startWalletTopup(input: { amount: number; method: LocalMethod; mobile?: string; birthYear?: number }):
   Promise<{ error?: string; paymentId?: string; otpLength?: number; redirect?: string }> {
   const user = await requireUser();
+  if (!(await featureOn("wallet"))) return { error: FEATURE_OFF_MSG };
   await syncSettings();
   const amount = Math.round(Number(input.amount));
   if (!validAmount(amount)) return { error: `المبلغ بين ${WALLET_MIN} و ${WALLET_MAX} د.ل` };
@@ -46,6 +49,7 @@ export async function startWalletTopup(input: { amount: number; method: LocalMet
 
 export async function requestWalletManual(f: FormData) {
   const user = await requireUser();
+  await requireFeature("wallet");
   await syncSettings();
   const amount = Math.round(Number(f.get("amount")));
   if (!validAmount(amount)) redirect("/dashboard/wallet?error=amount");
@@ -69,6 +73,7 @@ async function payFromWallet(userId: string, data: { kind: string; plan: string;
 
 export async function payBoostFromWallet(orderId: string): Promise<{ error?: string; ok?: boolean }> {
   const user = await requireUser();
+  if (!(await featureOn("boost"))) return { error: FEATURE_OFF_MSG };
   await syncSettings();
   const order = await db.boostOrder.findFirst({ where: { id: orderId, userId: user.id } });
   if (!order || order.status !== "awaiting_payment") return { error: "الطلب غير متاح للدفع" };

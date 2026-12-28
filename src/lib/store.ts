@@ -1,4 +1,5 @@
 /** معلومات المتجر للرد الذكي (الكتالوج + أسعار التوصيل) واستخراج الطلبات من رسائل الزبائن */
+import { featureOn } from "./feature-gate";
 import { db } from "./db";
 import { notify } from "./notify";
 import { hasIntent, normalizeArabic } from "./text";
@@ -9,6 +10,7 @@ export const fmtPrice = (n: number) => `${Number(n.toFixed(2)).toLocaleString("a
 
 /** النص الذي يقرؤه الذكاء الاصطناعي: معلومات المتجر + المنتجات + التوصيل */
 export async function businessContext(user: { id: string; businessInfo: string | null }) {
+  if (!(await featureOn("products"))) return user.businessInfo?.trim() ?? "";
   const [products, zones] = await Promise.all([
     db.product.findMany({ where: { userId: user.id }, orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }], take: 80 }),
     db.deliveryZone.findMany({ where: { userId: user.id }, orderBy: { price: "asc" } }),

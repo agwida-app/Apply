@@ -1,4 +1,6 @@
 "use server";
+import { featureOn } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { quote } from "@/lib/promo";
 import { syncSettings } from "@/lib/settings";
 import { adminAlert, alertManualPayment } from "@/lib/admin-alert";
@@ -114,6 +116,7 @@ export type RuleInput = {
 
 export async function saveRule(input: RuleInput): Promise<{ error?: string; id?: string }> {
   const user = await requireUser();
+  if (!(await featureOn("comments"))) return { error: FEATURE_OFF_MSG };
   await syncSettings();
   if (!hasActiveSubscription(user)) return { error: "اشتراكك غير نشط. جدّد الاشتراك لتفعيل الردود." };
   const page = await db.page.findFirst({ where: { id: input.pageId, userId: user.id } });

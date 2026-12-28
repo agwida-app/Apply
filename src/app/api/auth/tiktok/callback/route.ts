@@ -1,3 +1,4 @@
+import { featureOn } from "@/lib/feature-gate";
 import { NextRequest, NextResponse } from "next/server";
 import { logEvent } from "@/lib/events";
 import { getSession } from "@/lib/session";
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
   };
   const s = await getSession();
   if (!s || s.role !== "client") return NextResponse.redirect(`${app}/login`);
+  if (!(await featureOn("tiktok"))) return NextResponse.redirect(`${app}/dashboard?off=tiktok`);
   const code = req.nextUrl.searchParams.get("code") ?? req.nextUrl.searchParams.get("auth_code");
   const state = req.nextUrl.searchParams.get("state");
   if (!code || !state || state !== req.cookies.get("tt_oauth_state")?.value) return back("error=tiktok_oauth");

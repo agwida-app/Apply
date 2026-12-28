@@ -1,4 +1,6 @@
 "use server";
+import { featureOn, requireFeature } from "@/lib/feature-gate";
+import { FEATURE_OFF_MSG } from "@/lib/features";
 import { alertManualPayment } from "@/lib/admin-alert";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -16,6 +18,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 /** إنشاء طلب تمويل: المنشور يُجلب من الصفحة نفسها، والسعر من الباقة التي حددها المدير (لا يُقبل أي مبلغ من العميل) */
 export async function createBoostOrder(f: FormData) {
   const user = await requireUser();
+  await requireFeature("boost");
   const pageId = str(f, "pageId");
   const postId = str(f, "postId");
   const back = (e: string) => redirect(`/dashboard/boost/new?page=${encodeURIComponent(pageId)}&post=${encodeURIComponent(postId)}&error=${e}`);
@@ -61,6 +64,7 @@ async function clientIp() {
 export async function startBoostPayment(input: { orderId: string; method: LocalMethod; mobile?: string; birthYear?: number }):
   Promise<{ error?: string; paymentId?: string; otpLength?: number; redirect?: string }> {
   const { user, order } = await ownedOrder(input.orderId);
+  if (!(await featureOn("boost"))) return { error: FEATURE_OFF_MSG };
   if (!order || order.status !== "awaiting_payment") return { error: "الطلب غير متاح للدفع" };
   const { method } = input;
   if (!enabledMethods().includes(method)) return { error: "طريقة الدفع غير متاحة" };
@@ -90,6 +94,7 @@ export async function startBoostPayment(input: { orderId: string; method: LocalM
 /** تحويل يدوي: يُسجَّل كدفعة معلّقة وتؤكدها الإدارة */
 export async function requestBoostManualPayment(f: FormData) {
   const { user, order } = await ownedOrder(str(f, "orderId"));
+  await requireFeature("boost");
   if (!order || order.status !== "awaiting_payment") redirect("/dashboard/boost");
   const already = await db.payment.findFirst({ where: { boostOrderId: order!.id, provider: "manual", status: "pending" } });
   if (!already) {

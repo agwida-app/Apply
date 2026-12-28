@@ -1,3 +1,4 @@
+import { Icon } from "@/components/Icon";
 import { repliesUsed } from "@/lib/usage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -48,14 +49,14 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
             </div>
           </div>
           <div className="space-y-1 text-sm" dir="ltr">
-            {u.email && <div>✉️ <a href={`mailto:${u.email}`} className="text-brand-600 hover:underline">{u.email}</a></div>}
-            {u.phone && <div>📞 {u.phone}</div>}
+            {u.email && <div><Icon name="mail" /> <a href={`mailto:${u.email}`} className="text-brand-600 hover:underline">{u.email}</a></div>}
+            {u.phone && <div><Icon name="phone" /> {u.phone}</div>}
             <div className="faint text-xs">FB ID: {u.fbUserId}</div>
           </div>
           <div className="flex flex-wrap gap-2">
-            {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="btn-ghost py-2 text-xs">💬 واتساب</a>}
-            {u.email && <a href={`mailto:${u.email}`} className="btn-ghost py-2 text-xs">✉️ بريد</a>}
-            <form action={impersonate}><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-2 text-xs" title="ترى لوحته كما يراها، وتعود للإدارة بزر في الأعلى">👁 الدخول كالعميل</button></form>
+            {wa && <a href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer" className="btn-ghost py-2 text-xs"><Icon name="chat" /> واتساب</a>}
+            {u.email && <a href={`mailto:${u.email}`} className="btn-ghost py-2 text-xs"><Icon name="mail" /> بريد</a>}
+            <form action={impersonate}><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-2 text-xs" title="ترى لوحته كما يراها، وتعود للإدارة بزر في الأعلى"><Icon name="eye" /> الدخول كالعميل</button></form>
             <form action={toggleSuspend}><input type="hidden" name="userId" value={u.id} /><button className={`${u.status === "active" ? "btn-danger" : "btn-primary"} py-2 text-xs`}>{u.status === "active" ? "إيقاف الحساب" : "إعادة التفعيل"}</button></form>
           </div>
           <form action={saveNote} className="space-y-2">
@@ -74,7 +75,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
             <span className="font-bold">{u.plan ? PLANS[u.plan as PlanId]?.name : "—"}</span>
           </div>
           {u.subscriptionEndsAt && <div className="muted text-sm">ينتهي: {fmtDate(u.subscriptionEndsAt)}</div>}
-          <div className="muted text-sm">👛 رصيد المحفظة: <b>{formatLyd(u.walletBalance)}</b>{u.referredById && " · 🎁 مسجّل برابط إحالة"}</div>
+          <div className="muted text-sm"><Icon name="wallet" /> رصيد المحفظة: <b>{formatLyd(u.walletBalance)}</b>{u.referredById && <> · <Icon name="gift" /> مسجّل برابط إحالة</>}</div>
           {u.stripeCustomerId && <div className="faint text-xs" dir="ltr">Stripe: {u.stripeCustomerId}</div>}
           <form action={activateSubscription} className="space-y-2 rounded-xl p-3" style={{ background: "var(--surface-2)" }}>
             <input type="hidden" name="userId" value={u.id} />
@@ -125,7 +126,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
               {u.pages.map((p) => (
                 <li key={p.id} className="flex items-center justify-between gap-2">
                   <span className="flex items-center gap-2"><PlatformIcon platform={p.platform} /> {p.name} <span className="faint text-xs">({p._count.rules} منشور)</span></span>
-                  {p.health === "error" ? <Badge tone="red" >⚠ {p.lastError?.slice(0, 30)}</Badge> : p.active ? <Badge tone="green">يعمل</Badge> : <Badge>متوقف</Badge>}
+                  {p.health === "error" ? <Badge tone="red" ><Icon name="warning" /> {p.lastError?.slice(0, 30)}</Badge> : p.active ? <Badge tone="green">يعمل</Badge> : <Badge>متوقف</Badge>}
                 </li>
               ))}
             </ul>
@@ -145,7 +146,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
           <ul className="space-y-2 text-sm">
             {u.events.map((e) => (
               <li key={e.id} className="flex gap-2">
-                <span>{e.level === "error" ? "🔴" : e.level === "warn" ? "🟡" : "🔵"}</span>
+                <span>{e.level === "error" ? <Icon name="dotRed" /> : e.level === "warn" ? <Icon name="dotAmber" /> : <Icon name="dotBlue" />}</span>
                 <div className="min-w-0"><div className={e.resolved ? "muted" : ""}>{e.message}</div><div className="faint text-xs">{fmtDate(e.createdAt)}</div></div>
               </li>
             ))}
@@ -187,7 +188,7 @@ export default async function ClientDetail({ params }: { params: Promise<{ id: s
                   {l.error && <div className="text-xs text-red-600">{l.error}</div>}
                 </td>
                 <td>{(l.status === "failed" || l.status === "partial") && (
-                  <form action={retryLog}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-1 text-xs">↻ إعادة</button></form>
+                  <form action={retryLog}><input type="hidden" name="id" value={l.id} /><input type="hidden" name="userId" value={u.id} /><button className="btn-ghost py-1 text-xs"><Icon name="retry" /> إعادة</button></form>
                 )}</td>
               </tr>
             ))}

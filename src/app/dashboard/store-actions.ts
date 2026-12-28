@@ -1,4 +1,5 @@
 "use server";
+import { featureFlags, requireFeature } from "@/lib/feature-gate";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -15,6 +16,7 @@ const on = (f: FormData, k: string) => f.get(k) === "on";
 // ---------- المنتجات ----------
 export async function saveProduct(f: FormData) {
   const user = await requireUser();
+  await requireFeature("products");
   const id = str(f, "id", 40);
   const price = num(f, "price");
   const oldPrice = str(f, "oldPrice") ? num(f, "oldPrice") : null;
@@ -77,6 +79,7 @@ export async function updateOrder(f: FormData) {
 }
 export async function addManualOrder(f: FormData) {
   const user = await requireUser();
+  await requireFeature("orders");
   const total = str(f, "total") ? num(f, "total") : null;
   await createOrder(user.id, { source: "manual", name: str(f, "contactName", 80) || null, phone: str(f, "phone", 20) || null, city: str(f, "city", 60) || null,
     address: str(f, "address", 200) || null, items: str(f, "items", 500) || null, total: total !== null && total >= 0 ? total : null });
@@ -94,14 +97,15 @@ export async function saveAutomation(f: FormData) {
     if (mode === "closed") hours[i] = null;
     else if (mode === "hours" && /^\d\d:\d\d$/.test(from) && /^\d\d:\d\d$/.test(to)) hours[i] = [from, to];
   });
+  const flags = await featureFlags(); // بطاقة الميزة المتوقفة غير معروضة، فلا نمسح إعداداتها
   const fh = Math.round(num(f, "followUpHours"));
   const ph = Math.round(num(f, "handoffPauseHours"));
   await db.user.update({ where: { id: user.id }, data: {
-    orderCapture: on(f, "orderCapture"),
-    awayEnabled: on(f, "awayEnabled"), awayMessage: str(f, "awayMessage", 1000) || null, businessHours: JSON.stringify(hours),
-    followUpEnabled: on(f, "followUpEnabled"), followUpHours: fh >= 1 && fh <= 23 ? fh : 20, followUpMessage: str(f, "followUpMessage", 1000) || null,
-    handoffEnabled: on(f, "handoffEnabled"), handoffKeywords: list(str(f, "handoffKeywords", 1000)), handoffPauseHours: ph >= 1 && ph <= 168 ? ph : 24,
-    alertPhone: str(f, "alertPhone", 20).replace(/[^\d+]/g, "") || null, dailySummary: on(f, "dailySummary"),
+    ...(flags.orders ? { orderCapture: on(f, "orderCapture") } : {}),
+    ...(flags.away ? { awayEnabled: on(f, "awayEnabled"), awayMessage: str(f, "awayMessage", 1000) || null, businessHours: JSON.stringify(hours) } : {}),
+    ...(flags.followUp ? { followUpEnabled: on(f, "followUpEnabled"), followUpHours: fh >= 1 && fh <= 23 ? fh : 20, followUpMessage: str(f, "followUpMessage", 1000) || null } : {}),
+    ...(flags.handoff ? { handoffEnabled: on(f, "handoffEnabled"), handoffKeywords: list(str(f, "handoffKeywords", 1000)), handoffPauseHours: ph >= 1 && ph <= 168 ? ph : 24 } : {}),
+    alertPhone: str(f, "alertPhone", 20).replace(/[^\d+]/g, "") || null, ...(flags.dailySummary ? { dailySummary: on(f, "dailySummary") } : {}),
   } });
   revalidatePath("/dashboard/automation");
   redirect("/dashboard/automation?saved=1");
@@ -109,6 +113,7 @@ export async function saveAutomation(f: FormData) {
 
 export async function saveProtection(f: FormData) {
   const user = await requireUser();
+  await requireFeature("protection");
   await db.user.update({ where: { id: user.id }, data: {
     modHideInsults: on(f, "modHideInsults"), modHidePhones: on(f, "modHidePhones"), modHideLinks: on(f, "modHideLinks"), modBlockedWords: list(str(f, "modBlockedWords", 2000)),
   } });
@@ -131,6 +136,7 @@ export async function resolveHandoff(f: FormData) {
 // ---------- القوالب ----------
 export async function applyNiche(f: FormData) {
   const user = await requireUser();
+  await requireFeature("templates");
   if (str(f, "niche", 30) === NO_NICHE) {
     // نمسح نص القالب السابق فقط إن بقي كما هو؛ ما كتبه أو عدّله العميل لا يُمس
     const info = user.businessInfo?.trim(), away = user.awayMessage?.trim();

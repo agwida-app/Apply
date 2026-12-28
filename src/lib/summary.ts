@@ -1,4 +1,5 @@
 /** الملخص اليومي: ما فعله التطبيق اليوم لصاحب المتجر */
+import { featureOn } from "./feature-gate";
 import { db } from "./db";
 import { libyaNow } from "./automation";
 import { notify } from "./notify";
@@ -45,6 +46,7 @@ export function summaryText(s: Awaited<ReturnType<typeof dailyStats>>) {
 
 /** يُشغَّل مساءً مرة يومياً */
 export async function sendDailySummaries() {
+  if (!(await featureOn("dailySummary"))) return 0;
   const users = await db.user.findMany({ where: { status: "active", dailySummary: true, subscriptionStatus: { in: ["active", "trialing"] } } });
   let sent = 0;
   for (const u of users) {
