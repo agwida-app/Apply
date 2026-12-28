@@ -135,9 +135,33 @@ export async function listPosts(acc: { platform: string; externalId: string; acc
   return r.data.map((p) => ({ id: p.id, text: p.message ?? "", image: p.full_picture ?? null, permalink: p.permalink_url ?? null, createdAt: p.created_time }));
 }
 
-/** إيجاد منشور من رابطه: نجرب استخراج المعرّف رقمياً ثم نطابق مع آخر المنشورات */
+const isFbHost = (h: string) => /^(?:[a-z0-9-]+\.)*(?:facebook\.com|fb\.watch|fb\.com)$/i.test(h);
+
+/** روابط زر «مشاركة» (facebook.com/share/p/...) مختصرة ولا تحوي معرّف المنشور: نتتبع التحويل داخل نطاقات فيسبوك فقط */
+export async function resolveFbShareUrl(raw: string): Promise<string> {
+  let url: URL;
+  try { url = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`); } catch { return raw; }
+  if (!isFbHost(url.hostname) || !(/^\/share\//.test(url.pathname) || /fb\.watch$/i.test(url.hostname))) return raw;
+  try {
+    for (let i = 0; i < 5; i++) {
+      url.protocol = "https:";
+      const r = await fetch(url, { redirect: "manual", signal: AbortSignal.timeout(6000), headers: { "User-Agent": "Mozilla/5.0" } });
+      const loc = r.headers.get("location");
+      if (r.status < 300 || r.status >= 400 || !loc) break;
+      const next = new URL(loc, url);
+      if (!isFbHost(next.hostname)) break;
+      // صفحة الدخول تحمل الرابط الأصلي في next
+      const after = /^\/login/.test(next.pathname) ? next.searchParams.get("next") : null;
+      if (after) { const a = new URL(after, next); if (isFbHost(a.hostname)) url = a; break; }
+      url = next;
+    }
+  } catch { /* نكمل بما وصلنا إليه */ }
+  return url.toString();
+}
+
+/** إيجاد منشور من رابطه: نجرب استخراج المعرّف ثم نطابق مع آخر المنشورات */
 export async function findPostByUrl(acc: { platform: string; externalId: string; accessToken: string }, rawUrl: string): Promise<Post | null> {
-  const url = rawUrl.trim();
+  const url = acc.platform === "facebook" && !isDemoToken(acc.accessToken) ? await resolveFbShareUrl(rawUrl.trim()) : rawUrl.trim();
   const posts = await listPosts(acc, 100);
   const norm = (s: string) => s.replace(/^https?:\/\/(www\.|m\.|web\.)?/, "").replace(/[?#].*$/, "").replace(/\/$/, "");
   const target = norm(url);
@@ -150,8 +174,9 @@ export async function findPostByUrl(acc: { platform: string; externalId: string;
   }
   const candidates = [
     url.match(/story_fbid=(\d+)/)?.[1], url.match(/fbid=(\d+)/)?.[1],
-    url.match(/\/posts\/(\d+)/)?.[1], url.match(/\/videos\/(\d+)/)?.[1],
+    url.match(/\/posts\/(?:[^/?#]+\/)?(\d+)/)?.[1], url.match(/\/videos\/(\d+)/)?.[1],
     url.match(/\/permalink\/(\d+)/)?.[1], url.match(/\/reel\/(\d+)/)?.[1],
+    url.match(/pfbid[A-Za-z0-9]+/)?.[0],
   ].filter(Boolean) as string[];
   for (const c of candidates) {
     const hit = posts.find((p) => p.id === c || p.id.endsWith(`_${c}`));

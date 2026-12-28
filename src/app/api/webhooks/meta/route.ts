@@ -35,6 +35,9 @@ export async function POST(req: NextRequest) {
     return new NextResponse("bad json", { status: 400 });
   }
 
+  // أثر تشخيصي بلا نصوص ولا أسماء: يثبت وصول الإشعار ونوعه
+  console.log("[meta-webhook]", body.object, JSON.stringify((body.entry ?? []).map((e) => ({ id: e.id, messaging: e.messaging?.length ?? 0, changes: e.changes?.map((c) => [c.field, c.value?.item, c.value?.verb, c.value?.post_id]) }))));
+
   const comments: IncomingComment[] = [];
   const messages: { platform: "facebook" | "instagram"; accountId: string; ev: MessagingEvent }[] = [];
   const waMessages: WaIncoming[] = [];
@@ -64,7 +67,7 @@ export async function POST(req: NextRequest) {
 
   // نرد دائماً بـ 200 حتى لا يعيد فيسبوك الإرسال أو يعطّل الـ Webhook؛ الأخطاء تُسجل في لوحة الإدارة
   await Promise.all([
-    ...comments.map((c) => handleIncomingComment(c).catch((e) => logEvent("error", "webhook", `comment ${c.commentId}: ${(e as Error).message}`))),
+    ...comments.map((c) => handleIncomingComment(c).then((r) => console.log("[meta-webhook] comment", c.commentId, JSON.stringify(r ?? null))).catch((e) => logEvent("error", "webhook", `comment ${c.commentId}: ${(e as Error).message}`))),
     ...waMessages.map((m) => handleWaMessage(m).catch((e) => logEvent("error", "webhook", `whatsapp ${m.messageId}: ${(e as Error).message}`))),
     ...messages.map((m) => handleMessagingEvent(m.platform, m.accountId, m.ev).catch((e) => logEvent("error", "webhook", `message: ${(e as Error).message}`))),
   ]);

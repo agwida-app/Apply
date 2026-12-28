@@ -99,7 +99,7 @@ export async function findPost(pageId: string, url: string): Promise<{ post?: Po
     const post = await findPostFor(page, url);
     return post ? { post } : { error: page.platform === "tiktok"
       ? "لم نجد هذا الفيديو في حسابك. الصق رابط الفيديو بالشكل tiktok.com/@اسمك/video/... أو اختره من القائمة."
-      : "لم نجد هذا المنشور في الصفحة المختارة. تأكد أن الرابط لمنشور من نفس الصفحة، أو اختره من القائمة." };
+      : "لم نجد هذا المنشور في الصفحة المختارة. تأكد أن الرابط لمنشور من نفس الصفحة، أو اضغط «اختيار من المنشورات» واختره من القائمة." };
   } catch (e) {
     return { error: fetchErr(e) };
   }
