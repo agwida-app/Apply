@@ -34,7 +34,10 @@ export async function handleMessagingEvent(platform: "facebook" | "instagram", a
     if (pre.stop) return;
     // نرد فقط عندما تطابق الرسالة كلمات مفتاحية حددها العميل، حتى لا نقاطع المحادثات العادية
     const all = !messagesOn ? [] : await db.messageTemplate.findMany({ where: { userId: page.userId, keywords: { not: "[]" } } });
-    template = all.find((t) => matchesKeywords(text, parseList(t.keywords))) ?? null;
+    // رسالة مخصصة لهذه الصفحة تسبق الرسالة العامة لكل الصفحات
+    const here = all.map((t) => ({ t, pages: parseList(t.pageIds) })).filter((x) => !x.pages.length || x.pages.includes(page.id))
+      .sort((a, b) => Number(!a.pages.length) - Number(!b.pages.length));
+    template = here.find((x) => matchesKeywords(text, parseList(x.t.keywords)))?.t ?? null;
   }
 
   let replied = false;

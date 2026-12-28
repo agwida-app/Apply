@@ -1,7 +1,7 @@
 "use client";
 import { Icon } from "@/components/Icon";
 import { useEffect, useRef, useState } from "react";
-import type { Button, MessageItem, TemplateData } from "@/lib/messenger";
+import { personalize, type Button, type MessageItem, type TemplateData } from "@/lib/messenger";
 
 type Entry = { from: "page"; item: MessageItem } | { from: "user"; text: string } | { from: "quick"; templateId: string; replies: TemplateData["quickReplies"] };
 
@@ -14,7 +14,7 @@ export function MessengerPreview({ start, all, pageName }: { start: TemplateData
   const show = (t: TemplateData, userText?: string) => {
     const add: Entry[] = [];
     if (userText) add.push({ from: "user", text: userText });
-    t.messages.forEach((item) => add.push({ from: "page", item }));
+    personalize(t, "سارة").messages.forEach((item) => add.push({ from: "page", item }));
     if (t.quickReplies.length) add.push({ from: "quick", templateId: t.id, replies: t.quickReplies });
     setLog((l) => (userText ? [...l.filter((e) => e.from !== "quick"), ...add] : add));
   };

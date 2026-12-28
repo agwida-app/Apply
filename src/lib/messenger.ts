@@ -2,6 +2,8 @@
  * الرسائل التفاعلية لماسنجر وإنستغرام: نص، صورة، بطاقات منتجات (Carousel) بأزرار، وخيارات سريعة.
  * كل زر أو خيار يمكنه فتح رسالة تفاعلية أخرى (payload = "T:<templateId>:<من أي رسالة>").
  */
+import { renderTemplate } from "./text";
+
 export type Button =
   | { type: "url"; title: string; url: string }
   | { type: "template"; title: string; templateId: string }
@@ -14,7 +16,7 @@ export type MessageItem =
 export type QuickReply = { title: string; templateId: string };
 export type TemplateData = { id: string; name: string; messages: MessageItem[]; quickReplies: QuickReply[] };
 
-export const LIMITS = { buttonTitle: 20, buttons: 3, cards: 10, cardTitle: 80, cardSubtitle: 80, text: 2000, quickReplies: 13, quickTitle: 20, messages: 5 };
+export const LIMITS = { buttonTitle: 20, buttons: 3, cards: 10, cardTitle: 80, cardSubtitle: 80, text: 2000, textWithButtons: 640, quickReplies: 13, quickTitle: 20, messages: 5 };
 
 export const payloadFor = (templateId: string, from = 0) => `T:${templateId}:${from}`;
 export function parsePayload(p: string | undefined | null) {
@@ -44,7 +46,7 @@ export function buildMessages(t: TemplateData, platform: string, from = 0): Reco
     } else if (m.kind === "text" && m.text.trim()) {
       const buttons = buttonsFor(m.buttons ?? [], platform);
       out.push(buttons.length
-        ? { attachment: { type: "template", payload: { template_type: "button", text: cut(m.text, 640), buttons } } }
+        ? { attachment: { type: "template", payload: { template_type: "button", text: cut(m.text, LIMITS.textWithButtons), buttons } } }
         : { text: cut(m.text, LIMITS.text) });
     } else if (m.kind === "cards" && m.cards.length) {
       out.push({ attachment: { type: "template", payload: { template_type: "generic", elements: m.cards.slice(0, LIMITS.cards).map((c) => ({
@@ -62,6 +64,34 @@ export function buildMessages(t: TemplateData, platform: string, from = 0): Reco
 
 export const quickRepliesFor = (q: QuickReply[]) =>
   q.slice(0, LIMITS.quickReplies).filter((x) => x.title.trim()).map((x) => ({ content_type: "text", title: cut(x.title, LIMITS.quickTitle), payload: payloadFor(x.templateId) }));
+
+const HAS_NAME = /\{name\}|\{الاسم\}/;
+export const usesName = (t: TemplateData) => HAS_NAME.test(JSON.stringify(t.messages));
+
+/** يضع اسم الزبون مكان {name} في النصوص والبطاقات */
+export function personalize(t: TemplateData, name?: string | null): TemplateData {
+  if (!usesName(t)) return t;
+  const r = (s: string) => renderTemplate(s, { name });
+  return { ...t, messages: t.messages.map((m): MessageItem =>
+    m.kind === "text" ? { ...m, text: r(m.text) }
+      : m.kind === "cards" ? { ...m, cards: m.cards.map((c) => ({ ...c, title: r(c.title), subtitle: c.subtitle && r(c.subtitle) })) } : m) };
+}
+
+/** ما يمنع حفظ الرسالة: زر ناقص كان سيختفي بصمت، أو نص أطول مما يقبله فيسبوك مع الأزرار */
+export function messageProblem(messages: MessageItem[], ownIds: Set<string>): string | null {
+  for (const m of messages) {
+    const buttons = m.kind === "text" ? m.buttons : m.kind === "cards" ? m.cards.flatMap((c) => c.buttons) : [];
+    for (const b of buttons ?? []) {
+      const title = String(b.title ?? "").trim();
+      if (!title) return "اكتب نصاً لكل زر، أو احذف الزر الفارغ.";
+      if (b.type === "url" && !/^https?:\/\/\S+$/i.test(String(b.url ?? "").trim())) return `ضع رابطاً يبدأ بـ https:// للزر «${title}».`;
+      if (b.type === "phone" && !/^\+?\d{6,15}$/.test(String(b.phone ?? "").replace(/[\s-]/g, ""))) return `اكتب رقم هاتف صحيحاً للزر «${title}».`;
+      if (b.type === "template" && !ownIds.has(String(b.templateId))) return `اختر الرسالة التي يفتحها الزر «${title}».`;
+    }
+    if (m.kind === "text" && m.buttons?.length && [...m.text].length > LIMITS.textWithButtons) return `النص الذي تحته أزرار حده ${LIMITS.textWithButtons} حرفاً. اختصره أو انقل جزءاً منه إلى رسالة أخرى.`;
+  }
+  return null;
+}
 
 /** أول نص في الرسالة التفاعلية (للنسخة الاحتياطية النصية) */
 export function firstText(t: TemplateData) {

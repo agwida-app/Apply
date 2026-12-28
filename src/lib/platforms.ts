@@ -2,8 +2,8 @@
 import type { Page } from "@prisma/client";
 import { db } from "./db";
 import { decrypt, encrypt } from "./crypto";
-import { findPostByUrl, listPosts, MetaError, Post, replyPrivate, replyPublic, sendMessage } from "./meta";
-import { buildMessages, firstText, payloadFor, TemplateData } from "./messenger";
+import { contactName, findPostByUrl, listPosts, MetaError, Post, replyPrivate, replyPublic, sendMessage } from "./meta";
+import { buildMessages, firstText, payloadFor, personalize, TemplateData, usesName } from "./messenger";
 import { findTikTokVideoByUrl, listTikTokVideos, refreshTikTokTokens, replyTikTokComment, TikTokError, TIKTOK_REPLY_MAX } from "./tiktok";
 
 export const PLATFORM_LABEL: Record<string, string> = { facebook: "فيسبوك", instagram: "إنستغرام", tiktok: "تيك توك" };
@@ -60,6 +60,7 @@ export function classifyError(e: unknown): { message: string; auth: boolean; ret
 /** إرسال رسالة تفاعلية كاملة لزبون راسل الصفحة (خلال نافذة الـ 24 ساعة) */
 export async function sendTemplateToUser(page: Page, userId: string, t: TemplateData, from = 0) {
   const acc = { fbPageId: page.fbPageId, accessToken: await accessTokenFor(page) };
+  if (usesName(t)) t = personalize(t, await contactName({ platform: page.platform, accessToken: acc.accessToken }, userId));
   for (const m of buildMessages(t, page.platform, from)) await sendMessage(acc, { id: userId }, m);
 }
 

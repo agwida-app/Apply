@@ -56,7 +56,10 @@ export function matchesKeywords(text: string, keywords: string[]) {
 /** استبدال المتغيرات في نص الرد: {name} = الاسم الأول للمعلّق */
 export function renderTemplate(tpl: string, vars: { name?: string | null }) {
   const first = (vars.name ?? "").trim().split(/\s+/)[0] || "";
-  return tpl.replace(/\{name\}|\{الاسم\}/g, first).replace(/\s{2,}/g, " ").trim();
+  // نحافظ على الأسطر الفارغة التي كتبها العميل، ونزيل فقط الفراغ الذي يتركه غياب الاسم
+  let out = tpl.replace(/\{name\}|\{الاسم\}/g, first);
+  if (!first) out = out.replace(/[ \t]+([،,.!؟:])/g, "$1");
+  return out.replace(/[ \t]{2,}/g, " ").replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
 export function parseList(json: string): string[] {

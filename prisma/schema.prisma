@@ -259,6 +259,7 @@ model MessageTemplate {
   messages     String   @default("[]") // JSON: MessageItem[]
   quickReplies String   @default("[]") // JSON: { title, templateId }[]
   keywords     String   @default("[]") // JSON: كلمات في رسائل الزبون تُرسل هذه الرسالة تلقائياً
+  pageIds      String   @default("[]") // JSON: الصفحات التي ترد فيها هذه الرسالة على الكلمات. فارغة = كل الصفحات
   sendCount    Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

@@ -3,7 +3,7 @@ import { syncSettings } from "./settings";
 import { db } from "./db";
 import { logEvent } from "./events";
 import { accessTokenFor, classifyError, replyMaxLength, sendPrivateReply, sendPrivateTemplate, sendPublicReply, supportsPrivateReply } from "./platforms";
-import { toTemplateData } from "./messenger";
+import { personalize, toTemplateData } from "./messenger";
 import { aiAvailable, generateAiReply } from "./ai";
 import { hasActiveSubscription, limitsFor } from "./plans";
 import { aiRepliesUsed, repliesUsed } from "./usage";
@@ -172,7 +172,7 @@ export async function processLog(id: string) {
   const dmText = aiDm ?? (rule.dmMessage?.trim() ? renderTemplate(rule.dmMessage, vars) : null);
   const publicStatus = await run(wantPublic && !!publicText, log.publicStatus, () => sendPublicReply(page, rule.postId, log.commentId, publicText!));
   // رسالة تفاعلية (صور/بطاقات/أزرار) إن اختارها العميل، والنص الذكي يصبح مقدمتها
-  const tpl = rule.dmTemplate && (await featureOn("messages")) ? toTemplateData(rule.dmTemplate) : null;
+  const tpl = rule.dmTemplate && (await featureOn("messages")) ? personalize(toTemplateData(rule.dmTemplate), log.commenterName) : null;
   const privateStatus = await run(wantDm && (!!tpl || !!dmText), log.privateStatus, () =>
     tpl ? sendPrivateTemplate(page, log.commentId, tpl, aiDm) : sendPrivateReply(page, log.commentId, dmText!));
   if (tpl && privateStatus === "sent") await db.messageTemplate.update({ where: { id: tpl.id }, data: { sendCount: { increment: 1 } } });

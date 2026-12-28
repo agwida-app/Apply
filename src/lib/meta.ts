@@ -291,6 +291,14 @@ export async function sendMessage(acc: { fbPageId: string; accessToken: string }
   });
 }
 
+/** اسم الزبون الذي راسل الصفحة. يرجع null إن لم تسمح Meta بقراءته */
+export async function contactName(acc: { platform: string; accessToken: string }, id: string): Promise<string | null> {
+  if (isDemoToken(acc.accessToken)) return "سارة";
+  const field = acc.platform === "instagram" ? "name" : "first_name";
+  const r = await graph<{ name?: string; first_name?: string }>(`/${id}`, acc.accessToken, { query: { fields: field } }).catch(() => null);
+  return r?.first_name ?? r?.name ?? null;
+}
+
 // ---------- بيانات تجريبية ----------
 const DEMO_ACCOUNTS: ManagedAccount[] = [
   { platform: "facebook", externalId: "demo-page-1", fbPageId: "demo-page-1", name: "متجر الأناقة (تجريبي)", picture: null, accessToken: "demo:page1" },

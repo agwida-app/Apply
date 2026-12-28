@@ -9,7 +9,10 @@ import { requireUser } from "@/lib/session";
 
 export default async function Messages() {
   const user = await requireUser();  await requireFeature("messages");
-  const list = await db.messageTemplate.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { _count: { select: { rules: true } } } });
+  const [list, pages] = await Promise.all([
+    db.messageTemplate.findMany({ where: { userId: user.id }, orderBy: { updatedAt: "desc" }, include: { _count: { select: { rules: true } } } }),
+    db.page.findMany({ where: { userId: user.id }, select: { id: true, name: true } }),
+  ]);
   return (
     <div>
       <PageHeader title="الرسائل التفاعلية" desc="صور، بطاقات منتجات، وأزرار تُرسل للزبون في الخاص (ماسنجر وإنستغرام)"
@@ -22,6 +25,8 @@ export default async function Messages() {
           {list.map((t) => {
             const d = toTemplateData(t);
             const kw = parseList(t.keywords);
+            const only = parseList(t.pageIds);
+            const where = pages.filter((p) => only.includes(p.id)).map((p) => p.name);
             const cards = d.messages.reduce((n, m) => n + (m.kind === "cards" ? m.cards.length : 0), 0);
             const images = d.messages.filter((m) => m.kind === "image").length;
             return (
@@ -33,6 +38,7 @@ export default async function Messages() {
                   {images > 0 && <Badge tone="blue"><Icon name="image" /> {images === 1 ? "صورة" : `${images} صور`}</Badge>}
                   {d.quickReplies.length > 0 && <Badge>{d.quickReplies.length === 1 ? "خيار سريع" : `${d.quickReplies.length} خيارات`}</Badge>}
                   {kw.length > 0 && <Badge tone="amber"><Icon name="key" /> {kw.slice(0, 2).join("، ")}</Badge>}
+                  {only.length > 0 && <Badge tone={where.length ? "gray" : "red"}><Icon name="link" /> {where.length ? where.join("، ") : "الصفحة لم تعد مربوطة"}</Badge>}
                 </div>
                 <div className="faint mt-3 text-xs">أُرسلت {t.sendCount.toLocaleString("ar")} مرة · مستخدمة في {t._count.rules} منشور</div>
               </Link>

@@ -1,11 +1,12 @@
 "use client";
-import { Icon } from "@/components/Icon";
+import { Icon, IconTile } from "@/components/Icon";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { saveTemplate } from "@/app/dashboard/template-actions";
 import { LIMITS, type Button, type Card, type MessageItem, type QuickReply, type TemplateData } from "@/lib/messenger";
 import { ImageInput } from "./ImageInput";
 import { MessengerPreview } from "./MessengerPreview";
+import { PlatformIcon } from "./ui";
 
 type Opt = { id: string; name: string };
 
@@ -42,12 +43,34 @@ function ButtonsEditor({ value, onChange, targets }: { value: Button[]; onChange
   );
 }
 
-export function TemplateEditor({ initial, others, pageName }: { initial?: TemplateData & { keywords: string[] }; others: TemplateData[]; pageName: string }) {
+type PageOpt = { id: string; name: string; platform: string };
+
+/** شكل جاهز: ترحيب بالاسم، مواصفات، سعر، عنوان، وأزرار. يعدّل العميل ما بين الأقواس */
+const PRODUCT_TEXT = `أهلاً {name}
+
+[اسم المنتج]
+
+المواصفات:
+• [الميزة الأولى]
+• [الميزة الثانية]
+• [الميزة الثالثة]
+
+السعر: [السعر] د.ل
+العنوان: [المدينة]
+الهاتف: [رقم الهاتف]
+
+للحجز أو الاستفسار اضغط أحد الأزرار:`;
+
+const PLACEHOLDER = /\[(اسم المنتج|الميزة الأولى|الميزة الثانية|الميزة الثالثة|السعر|المدينة|رقم الهاتف)\]/;
+
+export function TemplateEditor({ initial, others, pages }: { initial?: TemplateData & { keywords: string[]; pageIds: string[] }; others: TemplateData[]; pages: PageOpt[] }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
   const [keywords, setKeywords] = useState((initial?.keywords ?? []).join("، "));
   const [messages, setMessages] = useState<MessageItem[]>(initial?.messages ?? [{ kind: "text", text: "", buttons: [] }]);
   const [quick, setQuick] = useState<QuickReply[]>(initial?.quickReplies ?? []);
+  const [onlyPages, setOnlyPages] = useState<string[] | null>(initial?.pageIds.length ? initial.pageIds : null);
+  const pageName = (onlyPages && pages.find((p) => onlyPages.includes(p.id))?.name) || pages[0]?.name || "صفحتك";
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, start] = useTransition();
@@ -60,9 +83,17 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
 
   const preview: TemplateData = { id: initial?.id ?? "__new", name, messages, quickReplies: quick };
 
+  const blank = !messages.some((m) => m.kind !== "text" || m.text.trim() || m.buttons.length);
+  const useProduct = () => setMessages([{ kind: "text", text: PRODUCT_TEXT, buttons: [
+    { type: "phone", title: "اتصل بنا", phone: "" },
+    targets.length ? { type: "template", title: "شاهد المنتجات", templateId: targets[0].id } : { type: "url", title: "شاهد المنتجات", url: "" },
+    { type: "url", title: "زيارة المتجر", url: "" },
+  ] }]);
+
   const submit = () => start(async () => {
     setError(null); setSaved(false);
-    const r = await saveTemplate({ id: initial?.id, name, keywords: keywords.split(/[,،\n]/), messages, quickReplies: quick });
+    if (messages.some((m) => m.kind === "text" && PLACEHOLDER.test(m.text))) return setError("أكمل ما بين الأقواس [ ] في النص، أو احذف السطر الذي لا تحتاجه.");
+    const r = await saveTemplate({ id: initial?.id, name, keywords: keywords.split(/[,،\n]/), messages, quickReplies: quick, pageIds: onlyPages });
     if (r.error) return setError(r.error);
     setSaved(true);
     if (!initial) router.push(`/dashboard/messages/${r.id}?saved=1`);
@@ -80,7 +111,28 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
             <label className="label">تُرسل تلقائياً إذا كتب الزبون (اختياري)</label>
             <input className="input" value={keywords} onChange={(e) => setKeywords(e.target.value)} placeholder="مثال: القائمة، المنتجات، الأسعار" />
           </div>
+          {pages.length > 1 && (
+            <div className="sm:col-span-2">
+              <label className="label">في أي صفحة ترد على هذه الكلمات؟</label>
+              <div className="flex flex-wrap gap-2">
+                <button type="button" aria-pressed={!onlyPages} onClick={() => setOnlyPages(null)} className={`chip ${!onlyPages ? "chip-on" : ""}`}>كل الصفحات</button>
+                {pages.map((p) => {
+                  const on = !!onlyPages?.includes(p.id);
+                  return <button key={p.id} type="button" aria-pressed={on} className={`chip ${on ? "chip-on" : ""}`}
+                    onClick={() => { const n = on ? onlyPages!.filter((x) => x !== p.id) : [...(onlyPages ?? []), p.id]; setOnlyPages(n.length ? n : null); }}>
+                    <PlatformIcon platform={p.platform} /> {p.name}</button>;
+                })}
+              </div>
+            </div>
+          )}
         </div>
+
+        {blank && (
+          <button type="button" onClick={useProduct} className="card flex w-full items-center gap-3 text-start transition hover:border-brand-300">
+            <IconTile name="bag" />
+            <span><b className="block">ابدأ من شكل جاهز: تفاصيل منتج</b><span className="faint text-sm">ترحيب باسم الزبون، مواصفات، سعر، وثلاثة أزرار. تعدّلها كما تريد.</span></span>
+          </button>
+        )}
 
         {messages.map((m, i) => (
           <div key={i} className="card space-y-3">
@@ -93,7 +145,9 @@ export function TemplateEditor({ initial, others, pageName }: { initial?: Templa
               </div>
             </div>
             {m.kind === "text" && <>
-              <textarea rows={3} className="input" value={m.text} onChange={(e) => setMsg(i, { ...m, text: e.target.value })} placeholder="مثال: هل تود الرجوع للقائمة السابقة؟" />
+              <textarea rows={Math.min(18, Math.max(3, m.text.split("\n").length + 1))} className="input" value={m.text} onChange={(e) => setMsg(i, { ...m, text: e.target.value })} placeholder="مثال: أهلاً {name}، هذه تفاصيل المنتج" />
+              {(() => { const max = m.buttons.length ? LIMITS.textWithButtons : LIMITS.text, n = [...m.text].length;
+                return <div className="faint flex justify-between text-xs"><span>اكتب {"{name}"} ليظهر اسم الزبون</span><span className={n > max ? "font-bold text-rose-600" : ""} dir="ltr">{n}/{max}</span></div>; })()}
               <ButtonsEditor value={m.buttons} onChange={(b) => setMsg(i, { ...m, buttons: b })} targets={targets} />
             </>}
             {m.kind === "image" && <ImageInput value={m.imageUrl} onChange={(u) => setMsg(i, { ...m, imageUrl: u })} />}

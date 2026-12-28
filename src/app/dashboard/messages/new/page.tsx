@@ -7,14 +7,14 @@ import { requireUser } from "@/lib/session";
 
 export default async function NewTemplate() {
   const user = await requireUser();  await requireFeature("messages");
-  const [others, page] = await Promise.all([
+  const [others, pages] = await Promise.all([
     db.messageTemplate.findMany({ where: { userId: user.id } }),
-    db.page.findFirst({ where: { userId: user.id, platform: { not: "tiktok" } } }),
+    db.page.findMany({ where: { userId: user.id, platform: { not: "tiktok" } }, select: { id: true, name: true, platform: true }, orderBy: { createdAt: "asc" } }),
   ]);
   return (
     <div>
       <PageHeader title="رسالة تفاعلية جديدة" />
-      <TemplateEditor others={others.map(toTemplateData)} pageName={page?.name ?? "صفحتك"} />
+      <TemplateEditor others={others.map(toTemplateData)} pages={pages} />
     </div>
   );
 }
